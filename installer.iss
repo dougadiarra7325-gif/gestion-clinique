@@ -1,5 +1,10 @@
-; Installateur Windows — Gestion de Clinique v1.0.1
+; Installateur Windows — Gestion de Clinique v1.0.2
 ;
+; v1.0.2 : l'application s'ouvre dans SA PROPRE fenêtre Windows
+; (pywebview / WebView2 d'Edge), plus dans le navigateur.
+; Le dossier d'installation est le MÊME que v1.0.1
+; (%LOCALAPPDATA%\GestionClinique) : la mise à jour garde les
+; données existantes (data\, backups\, Sauvegardes\).
 ; Compilé par GitHub Actions avec Inno Setup 6 (ISCC.exe), après le
 ; build PyInstaller (gestion-clinique.spec). Le programme est copié
 ; depuis dist\GestionClinique (dossier complet produit par PyInstaller).
@@ -20,7 +25,7 @@
 ; l'installation restent sur place).
 
 #define MyAppName "Gestion de Clinique"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppExeName "GestionClinique.exe"
 
 [Setup]

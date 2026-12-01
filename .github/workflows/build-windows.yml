@@ -11,7 +11,6 @@
 #   - Gestion-Clinique-vX.Y.Z-windows.zip : le dossier GestionClinique
 #     complet, en alternative (dézipper, double-cliquer sur
 #     GestionClinique.exe).
-# Le dépôt est privé : seuls les collaborateurs du dépôt voient la Release.
 
 name: Build Windows
 
@@ -19,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag de la release (ex. v1.0.1)'
+        description: 'Tag de la release (ex. v1.0.2)'
         required: true
-        default: 'v1.0.1'
+        default: 'v1.0.2'
   push:
     tags:
       - 'v*'
@@ -82,9 +81,9 @@ jobs:
           body: |
             Installateur Windows de Gestion de Clinique.
 
-            Méthode recommandée : télécharger Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe, double-cliquer et suivre l'assistant (icône sur le bureau, raccourci dans le menu Démarrer).
+            Méthode recommandée : télécharger Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe, double-cliquer et suivre l'assistant (icône sur le bureau, raccourci dans le menu Démarrer). L'application s'ouvre dans sa propre fenêtre Windows (plus besoin du navigateur).
             Alternative : dézipper Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip, puis double-cliquer sur GestionClinique.exe.
-            Première connexion : admin / Admin1234! (mot de passe à changer).
+            Première connexion : admin / Admin1234! (mot de passe à changer). Sur la page de connexion, l'œil à droite du mot de passe permet de voir ce qu'on tape.
             Voir INSTALLER.md dans le zip pour les premiers pas.
           files: |
             Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe

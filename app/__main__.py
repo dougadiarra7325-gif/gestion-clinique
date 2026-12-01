@@ -72,8 +72,15 @@ def _ensure_admin() -> None:
         db.close()
 
 
-def main() -> None:
-    """Point d'entrée `python -m app`."""
+def prepare() -> None:
+    """Prépare l'application SANS lancer le serveur : restauration
+    automatique si la base est absente ou illisible, migrations,
+    compte admin si base vide, sauvegarde quotidienne (02:00).
+
+    Utilisé par `python -m app` (via main()) et par l'exécutable
+    Windows (run.py), qui lance le serveur dans un thread pour pouvoir
+    ouvrir la fenêtre native sur le thread principal.
+    """
     # Avant les migrations : si la base est absente ou illisible, restaurer
     # la dernière sauvegarde toute seule — sinon Alembic créerait une base
     # vide et les données sauvegardées seraient perdues. La journalisation
@@ -98,6 +105,11 @@ def main() -> None:
             pass
     thread = threading.Thread(target=_daily_backup_loop, daemon=True)
     thread.start()
+
+
+def main() -> None:
+    """Point d'entrée `python -m app`."""
+    prepare()
     uvicorn.run("app.main:app", host="127.0.0.1", port=8000, log_level="info")
 
 

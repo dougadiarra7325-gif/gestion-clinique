@@ -2,12 +2,12 @@
 
 ## Méthode recommandée : l'installateur (comme VS Code)
 
-Le fichier `Gestion-Clinique-Setup-v1.0.1.exe` est un vrai
+Le fichier `Gestion-Clinique-Setup-v1.0.2.exe` est un vrai
 installateur Windows : assistant d'installation, icône sur le bureau,
 raccourci dans le menu Démarrer, désinstallation propre depuis les
 Paramètres Windows.
 
-1. Téléchargez `Gestion-Clinique-Setup-v1.0.1.exe` depuis la page de
+1. Téléchargez `Gestion-Clinique-Setup-v1.0.2.exe` depuis la page de
    téléchargement (GitHub, section Releases).
 2. Double-cliquez dessus. Si Windows affiche « Windows a protégé votre
    ordinateur » (SmartScreen, parce que l'installateur n'est pas signé),
@@ -17,15 +17,15 @@ Paramètres Windows.
    ne demande **aucun droit administrateur** : le programme s'installe
    dans votre dossier personnel (`%LOCALAPPDATA%\GestionClinique`),
    ce qui convient aux PC de secrétaires de clinique.
-4. À la fin, cochez « Lancer Gestion de Clinique » : une fenêtre noire
-   s'ouvre (c'est normal : c'est le serveur) et le navigateur s'ouvre
-   tout seul sur l'application.
+4. À la fin, cochez « Lancer Gestion de Clinique » : **la fenêtre de
+   l'application s'ouvre toute seule** — c'est sa propre fenêtre
+   Windows, comme n'importe quel logiciel (plus le navigateur).
 5. Pour lancer ensuite, double-cliquez sur l'icône **Gestion de
    Clinique** sur le bureau (ou dans le menu Démarrer).
-6. Pour arrêter l'application, revenez dans la fenêtre noire et appuyez
-   sur **Ctrl+C** (une sauvegarde est faite automatiquement à la
-   fermeture). Ne fermez pas la fenêtre noire avec la croix : la
-   sauvegarde de fermeture ne se ferait pas.
+6. Pour arrêter l'application, **fermez simplement sa fenêtre** (la
+   croix en haut à droite) : une sauvegarde est faite automatiquement
+   à la fermeture. Vous pouvez aussi appuyer sur **Ctrl+C** dans la
+   fenêtre noire qui s'ouvre avec l'application.
 
 Pour désinstaller : Paramètres Windows → Applications → Gestion de
 Clinique → Désinstaller. Vos données ne sont pas effacées (voir plus
@@ -33,30 +33,35 @@ bas).
 
 ## Méthode alternative : le zip
 
-Le fichier `Gestion-Clinique-v1.0.1-windows.zip` contient le logiciel
+Le fichier `Gestion-Clinique-v1.0.2-windows.zip` contient le logiciel
 complet, sans installateur.
 
 1. Dézippez le fichier (clic droit → « Extraire tout ») dans un
    dossier, par exemple `C:\GestionClinique`.
-2. Double-cliquez sur **GestionClinique.exe** : la fenêtre noire
-   s'ouvre et le navigateur s'ouvre tout seul sur l'application.
-3. Pour arrêter : **Ctrl+C** dans la fenêtre noire (sauvegarde
-   automatique à la fermeture).
+2. Double-cliquez sur **GestionClinique.exe** : la fenêtre de
+   l'application s'ouvre toute seule (sa propre fenêtre Windows).
+3. Pour arrêter : fermez la fenêtre de l'application (une sauvegarde
+   est faite automatiquement à la fermeture), ou **Ctrl+C** dans la
+   fenêtre noire.
 
 Astuce : pour lancer en un clic depuis le bureau, faites un clic droit
 sur `GestionClinique.exe` → « Envoyer vers » → « Bureau (créer un
 raccourci) ».
 
-## Pourquoi l'application s'ouvre dans le navigateur ?
+## L'application s'ouvre dans sa propre fenêtre
 
-C'est normal, et ce n'est pas un site web : le logiciel tourne
-**sur votre ordinateur, sans internet**. Le navigateur n'est que la
-fenêtre qui affiche l'application — comme une application classique,
-mais affichée dans le navigateur au lieu d'une fenêtre à part. Vos
-données restent sur votre ordinateur, personne d'autre ne peut y
+Depuis la version 1.0.2, l'application s'ouvre dans **sa propre
+fenêtre Windows** (comme Word ou VS Code), plus dans le navigateur.
+Elle tourne toujours **sur votre ordinateur, sans internet** : ce
+n'est pas un site web, la fenêtre n'est que l'affichage du logiciel.
+Vos données restent sur votre ordinateur, personne d'autre ne peut y
 accéder, et l'application fonctionne même sans connexion internet.
-L'installateur, lui, est bien un installateur Windows classique :
-il installe le programme sur votre PC, avec son icône sur le bureau.
+
+Si la fenêtre ne s'ouvre pas sur un très vieux Windows (WebView2
+absent), l'application s'ouvre dans le navigateur à la place, pour
+ne jamais vous bloquer. Pour retrouver la fenêtre, installez le
+runtime WebView2 : cherchez « WebView2 Runtime » sur le site de
+Microsoft, installez-le, puis relancez l'application.
 
 ## Premiers pas
 
@@ -86,7 +91,8 @@ Toutes les données sont dans le dossier du programme :
 
 Quand une nouvelle version arrive, on vous donne un nouvel installateur.
 
-1. **Fermez l'application** (Ctrl+C dans la fenêtre noire).
+1. **Fermez l'application** (fermez sa fenêtre, ou Ctrl+C dans la
+   fenêtre noire).
 2. Lancez le nouvel installateur : il remplace **seulement le
    programme**, jamais les données. Vos dossiers `data/`, `backups/` et
    `Sauvegardes/` sont conservés automatiquement.
@@ -108,9 +114,12 @@ de sécurité est faite avant chaque restauration).
 
 ## En cas de problème
 
-- Le navigateur ne s'ouvre pas tout seul ? Ouvrez-le et allez à
-  l'adresse `http://127.0.0.1:8000`.
+- La fenêtre de l'application ne s'ouvre pas ? Si WebView2 est absent
+  (vieux Windows 10), l'application s'ouvre dans le navigateur à la
+  place — allez à l'adresse `http://127.0.0.1:8000` si besoin. Pour
+  retrouver la fenêtre, installez le runtime WebView2 (voir plus haut),
+  puis relancez.
 - L'application ne démarre pas ? Vérifiez qu'une autre copie n'est pas
-  déjà en cours (une seule fenêtre noire à la fois) et relancez.
+  déjà en cours (une seule fenêtre à la fois) et relancez.
 - Mot de passe oublié ? C'est l'administrateur qui donne un nouveau mot
   de passe temporaire (page **Comptes** → **Réinitialiser**).

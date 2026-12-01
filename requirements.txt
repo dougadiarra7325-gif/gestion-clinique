@@ -11,6 +11,10 @@ python-multipart==0.0.20
 reportlab==4.2.5
 openpyxl==3.1.5
 qrcode[pil]==7.4.2
+# Fenêtre native Windows (pywebview, WebView2 d'Edge) : l'application
+# s'ouvre dans sa propre fenêtre, plus dans le navigateur. Sur Windows,
+# pip installe aussi pythonnet (dépendance de pywebview sur win32).
+pywebview==6.2.1
 # Tests
 pytest==8.3.4
 httpx==0.28.1

@@ -11,7 +11,7 @@ Build Windows (GitHub Actions) : pyinstaller gestion-clinique.spec
 Test de fumée Linux (détection des fichiers manquants uniquement) :
 même commande, le binaire produit est un binaire Linux.
 """
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 # Le spec est exécuté par PyInstaller depuis n'importe quel répertoire :
 # ajouter le dossier du spec au path, sinon collect_submodules ne trouve
@@ -20,12 +20,35 @@ import sys
 
 sys.path.insert(0, SPECPATH)
 
+# Fenêtre native Windows (pywebview / WebView2) : les modules de la
+# fenêtre sont chargés dynamiquement (importlib) et pythonnet laisse
+# clr.__spec__ à None — l'analyse statique ne les trouve pas. Il faut
+# tout collecter explicitement (recette documentée pour pywebview :
+# --collect-all webview --collect-all pythonnet --hidden-import clr).
+# Les hooks fournis par pywebview (webview/__pyinstaller) et pythonnet
+# (pythonnet/_pyinstaller/hook-clr.py) collectent en plus les DLL
+# (WebView2Loader, Python.Runtime) et les fichiers js/lib.
+# pythonnet et clr_loader n'existent que sur Windows (dépendance win32
+# de pywebview) : on ne les collecte que là-bas, pour que le test de
+# fumée Linux du même spec continue de fonctionner.
+_webview_datas, _webview_binaries, _webview_hidden = collect_all("webview")
+_extra_datas = list(_webview_datas)
+_extra_binaries = list(_webview_binaries)
+_extra_hidden = list(_webview_hidden)
+if sys.platform == "win32":
+    for _pkg in ("pythonnet", "clr_loader"):
+        _d, _b, _h = collect_all(_pkg)
+        _extra_datas += _d
+        _extra_binaries += _b
+        _extra_hidden += _h
+    _extra_hidden.append("clr")
+
 block_cipher = None
 
 a = Analysis(
     ['run.py'],
     pathex=[SPECPATH],
-    binaries=[],
+    binaries=_extra_binaries,
     datas=[
         # Templates Jinja2 (65 pages) et CSS.
         ('app/templates', 'app/templates'),
@@ -36,7 +59,7 @@ a = Analysis(
         # Documentation livrée à côté de l'exécutable.
         ('README.md', '.'),
         ('INSTALLER.md', '.'),
-    ],
+    ] + _extra_datas,
     hiddenimports=(
         # Tout le paquet applicatif (app.main est chargé par uvicorn via
         # une chaîne de caractères, donc invisible pour l'analyse statique,
@@ -46,6 +69,7 @@ a = Analysis(
         + collect_submodules('alembic')
         + collect_submodules('passlib')
         + collect_submodules('jose')
+        + _extra_hidden
     ),
     hookspath=[],
     hooksconfig={},

@@ -4,8 +4,13 @@
 #   - manuel, depuis l'onglet Actions de GitHub (workflow_dispatch)
 #   - automatique quand on pousse un tag v* (ex. git tag v1.0.0 && git push origin v1.0.0)
 #
-# Résultat : une Release GitHub avec Gestion-Clinique-vX.Y.Z-windows.zip
-# (le dossier GestionClinique complet : double-clic sur GestionClinique.exe).
+# Résultat : une Release GitHub avec deux fichiers :
+#   - Gestion-Clinique-Setup-vX.Y.Z.exe : le VRAI installateur Windows
+#     (Inno Setup) : assistant d'installation, icône sur le bureau,
+#     raccourci dans le menu Démarrer, désinstallation propre.
+#   - Gestion-Clinique-vX.Y.Z-windows.zip : le dossier GestionClinique
+#     complet, en alternative (dézipper, double-cliquer sur
+#     GestionClinique.exe).
 # Le dépôt est privé : seuls les collaborateurs du dépôt voient la Release.
 
 name: Build Windows
@@ -14,9 +19,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag de la release (ex. v1.0.0)'
+        description: 'Tag de la release (ex. v1.0.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.1'
   push:
     tags:
       - 'v*'
@@ -52,6 +57,18 @@ jobs:
           }
           Get-ChildItem dist/GestionClinique | Select-Object Name, Length
 
+      - name: Installer Inno Setup
+        run: choco install innosetup --yes
+
+      - name: Compiler l'installateur Windows (Inno Setup)
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          if (-not (Test-Path "Gestion-Clinique-Setup-$tag.exe")) {
+            throw "Installateur Gestion-Clinique-Setup-$tag.exe introuvable après la compilation"
+          }
+          Get-ChildItem "Gestion-Clinique-Setup-$tag.exe" | Select-Object Name, Length
+
       - name: Préparer le zip à livrer
         run: |
           $tag = "${{ inputs.tag || github.ref_name }}"
@@ -64,7 +81,11 @@ jobs:
           name: Gestion de Clinique ${{ inputs.tag || github.ref_name }}
           body: |
             Installateur Windows de Gestion de Clinique.
-            Dézipper, puis double-cliquer sur GestionClinique.exe.
+
+            Méthode recommandée : télécharger Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe, double-cliquer et suivre l'assistant (icône sur le bureau, raccourci dans le menu Démarrer).
+            Alternative : dézipper Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip, puis double-cliquer sur GestionClinique.exe.
             Première connexion : admin / Admin1234! (mot de passe à changer).
             Voir INSTALLER.md dans le zip pour les premiers pas.
-          files: Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip
+          files: |
+            Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe
+            Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip

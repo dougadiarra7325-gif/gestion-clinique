@@ -28,9 +28,17 @@ router = APIRouter()
 
 
 @router.get("/login")
-def login_page(request: Request, db: Session = Depends(get_db)):
-    """Affiche la page de connexion."""
-    return render(request, db, "login.html", {"error": None})
+def login_page(request: Request, db: Session = Depends(get_db),
+               erreur: str = ""):
+    """Affiche la page de connexion.
+
+    `?erreur=session` : la session a expiré (jeton CSRF invalide) —
+    on l'explique au lieu de laisser l'utilisateur bloqué sans message.
+    """
+    message = None
+    if erreur == "session":
+        message = "Votre session a expiré. Reconnectez-vous."
+    return render(request, db, "login.html", {"error": message})
 
 
 @router.post("/login")

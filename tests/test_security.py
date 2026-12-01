@@ -39,12 +39,13 @@ def test_jwt_forgery_with_default_secret_fails(client):
 
 
 def test_csrf_token_required(auth_client, db_session):
-    """POST authentifié sans jeton CSRF : refusé, rien n'est créé."""
+    """POST authentifié sans jeton CSRF : refusé (connexion avec
+    message « session expirée »), rien n'est créé."""
     response = auth_client.post("/patients", data={
         "first_name": "Sans", "last_name": "Jeton", "sex": "F",
     }, follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/"
+    assert response.headers["location"] == "/login?erreur=session"
     assert db_session.query(Patient).filter(
         Patient.last_name == "Jeton").first() is None
 

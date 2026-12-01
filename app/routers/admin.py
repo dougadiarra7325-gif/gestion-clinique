@@ -241,6 +241,39 @@ async def charger_demo(request: Request, db: Session = Depends(get_db),
     return RedirectResponse(url="/", status_code=303)
 
 
+@router.get("/admin/vider-demo")
+def vider_demo_page(request: Request, db: Session = Depends(get_db),
+                    user: User = Depends(require_roles("admin"))):
+    """Page de confirmation du vidage des données de démo (v1.0.4).
+
+    Explique ce qui sera supprimé et ce qui est gardé (compte admin,
+    journal d'activité). Le vidage lui-même n'a lieu que sur le POST
+    confirmé (avec jeton CSRF).
+    """
+    return render(request, db, "vider_demo.html", {
+        "user": user,
+        "deja_charge": demo_data_service.demo_deja_charge(db),
+    })
+
+
+@router.post("/admin/vider-demo")
+async def vider_demo(request: Request, db: Session = Depends(get_db),
+                     user: User = Depends(require_roles("admin")),
+                     _: None = Depends(verify_csrf_token)):
+    """Vide les données de démo (administrateur seulement, avec confirmation).
+
+    L'application redevient vide (compte admin seulement), prête à être
+    donnée à une clinique cliente. Le journal est gardé, avec une ligne
+    « demo.vider ». Sans confirmation, rien n'est effacé : retour à la
+    page de confirmation.
+    """
+    form_data = await request.form()
+    if str(form_data.get("confirmer", "")) != "oui":
+        return RedirectResponse(url="/admin/vider-demo", status_code=303)
+    demo_data_service.vider_donnees_demo(db, user)
+    return RedirectResponse(url="/", status_code=303)
+
+
 def _save_setting(db: Session, key: str, value: str, user_id: int) -> None:
     """Écrit un réglage (créé s'il n'existe pas)."""
     setting = db.query(Setting).filter(Setting.key == key).first()

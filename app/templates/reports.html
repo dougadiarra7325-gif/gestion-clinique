@@ -2,6 +2,9 @@
 {% block title %}Rapports — Gestion de Clinique{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">Rapports</h1>
+<div class="flex gap-2 mb-6 no-print">
+  <a class="btn-ghost" href="/qualite">Qualité (satisfaction)</a>
+</div>
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
   <div class="card p-4"><div class="text-sm opacity-70">RDV aujourd'hui</div><div class="text-3xl font-bold">{{ daily.appointments }}</div></div>
   <div class="card p-4"><div class="text-sm opacity-70">Consultations aujourd'hui</div><div class="text-3xl font-bold">{{ daily.consultations }}</div></div>

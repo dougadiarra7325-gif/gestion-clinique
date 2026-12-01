@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Vider les données de démo — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Vider les données de démo</h1>
+<div class="card p-6 max-w-2xl">
+  {% if not deja_charge %}
+  <p class="text-sm mb-4">Les données de démo ne sont pas chargées dans cette application : il n'y a rien à vider.</p>
+  <a class="btn-primary" href="/admin">Retour aux Réglages</a>
+  {% else %}
+  <p class="text-sm mb-4">Cette action supprime <strong>toutes les données de démo</strong> : patients, consultations, ordonnances, factures, rendez-vous, stock, planning, comptes de démo (médecins, infirmier) et réglages de démo (nom BRONBAH, logo).</p>
+  <p class="text-sm mb-4">Ce qui est gardé&nbsp;:</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    <li>Le compte administrateur (admin) et son mot de passe — vous pourrez toujours vous connecter.</li>
+    <li>Le journal d'activité, avec une ligne qui trace ce vidage.</li>
+    <li>Vos sauvegardes (dossier Sauvegardes) : rien n'est effacé là-bas.</li>
+  </ul>
+  <p class="text-sm mb-6">Après le vidage, l'application est vide, prête à être donnée à une clinique cliente. Le bouton « Charger les données de démo » permettra de recharger les données ensuite. L'application ne se rechargera pas toute seule au redémarrage.</p>
+  <form method="post" action="/admin/vider-demo">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="confirmer" value="oui">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Oui, vider les données de démo</button>
+    <a class="btn-ghost" href="/admin">Annuler</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

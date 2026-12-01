@@ -1,10 +1,13 @@
-; Installateur Windows — Gestion de Clinique v1.0.3
+; Installateur Windows — Gestion de Clinique v1.0.4
 ;
-; v1.0.3 : refonte complète pour ressembler à la démo web (menu, tableau
-; de bord, mode sombre, recherche dans la barre latérale), bouton
-; « Charger les données de démo » dans Réglages, plus de fenêtre de
-; console noire, un seul exemplaire à la fois.
-; Le dossier d'installation est le MÊME que v1.0.1 et v1.0.2
+; v1.0.4 : les données de démo se chargent toutes seules au premier
+; lancement (l'appli s'ouvre AVEC les données dedans, comme la démo),
+; jeu de démo élargi pour que chaque partie ait des données, bouton
+; « Vider les données de démo » dans Réglages, menu identique à la
+; démo (24 entrées), Tailwind/htmx/police Sora servis en local (plus
+; besoin d'internet pour l'affichage), message clair quand la session
+; expire sur la page de mot de passe.
+; Le dossier d'installation est le MÊME que v1.0.1, v1.0.2 et v1.0.3
 ; (%LOCALAPPDATA%\GestionClinique) : la mise à jour garde les
 ; données existantes (data\, backups\, Sauvegardes\).
 ; Compilé par GitHub Actions avec Inno Setup 6 (ISCC.exe), après le
@@ -27,7 +30,7 @@
 ; l'installation restent sur place).
 
 #define MyAppName "Gestion de Clinique"
-#define MyAppVersion "1.0.3"
+#define MyAppVersion "1.0.4"
 #define MyAppExeName "GestionClinique.exe"
 
 [Setup]

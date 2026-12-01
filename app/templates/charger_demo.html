@@ -8,23 +8,26 @@
   {% endif %}
   {% if deja_charge %}
   <p class="text-sm mb-4">Les données de démo sont déjà chargées dans cette application.</p>
-  <p class="text-sm opacity-70 mb-4">Pour repartir d'une base vide, restaurez une sauvegarde faite avant le chargement, ou réinstallez l'application (les données actuelles seront gardées dans le dossier Sauvegardes).</p>
+  <p class="text-sm opacity-70 mb-4">Pour repartir d'une base vide, utilisez le bouton « Vider les données de démo » dans Réglages, ou restaurez une sauvegarde faite avant le chargement.</p>
   <a class="btn-primary" href="/">Retour au tableau de bord</a>
   {% else %}
   <p class="text-sm mb-4">Cette action ajoute dans l'application les données de la démo&nbsp;: celles que vous avez testées dans la démo web. Après le chargement, le tableau de bord affichera <strong>1 consultation aujourd'hui</strong> et <strong>9&nbsp;755 FCFA de recettes du jour</strong>, comme dans la démo.</p>
   <p class="text-sm mb-4">Ce qui sera ajouté&nbsp;:</p>
   <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
-    <li>2 patientes : Aïcha Diallo et Fatoumata Koné</li>
-    <li>1 consultation aujourd'hui (Aïcha Diallo, Dr Mariam Traoré) — paludisme simple, 9&nbsp;755 FCFA</li>
-    <li>1 facture et 1 paiement de 9&nbsp;755 FCFA en espèces, plus la clôture de la journée</li>
-    <li>1 ordonnance (N° ORD-000001, Fatoumata Koné)</li>
-    <li>1 médecin : Dr Mariam Traoré, avec ses horaires (lundi et mardi 08:00–17:00, repos mercredi à dimanche)</li>
-    <li>1 employé : Douga Diarra (infirmier)</li>
+    <li>6 patients : Aïcha Diallo, Fatoumata Koné, Moussa Traoré, Aminata Diallo, Ibrahim Koné, Mariam Coulibaly (plus 1 dossier archivé)</li>
+    <li>2 consultations (Aïcha aujourd'hui — paludisme simple, 9&nbsp;755 FCFA — et Moussa avant-hier, 5&nbsp;000 FCFA)</li>
+    <li>2 factures et 2 paiements en espèces, plus la clôture de la journée</li>
+    <li>2 ordonnances (N° ORD-000001 et ORD-000002), feuilles vierges à écrire à la main</li>
+    <li>2 rendez-vous aujourd'hui, 1 demain, 1 honoré hier — la salle d'attente est remplie</li>
+    <li>2 médecins : Dr Mariam Traoré (lun–mar 08:00–17:00) et Dr Aminata Diallo (lun–ven 08:00–17:00)</li>
+    <li>1 employé : Douga Diarra (infirmier, lun–ven 08:00–17:00), 3 tâches du jour et 1 congé</li>
+    <li>6 médicaments en stock (Paracétamol, Doliprane, Amoxicilline, Ibuprofène en rupture, Sérum physiologique, Cotrimoxazole), 5 actes, 1 fournisseur avec 1 commande en attente, 2 charges</li>
+    <li>1 certificat, 1 consentement, 1 analyse terminée, 1 hospitalisation, 1 soin infirmier, 1 vaccin, 1 forfait avec 1 abonnement, 1 rendez-vous récurrent, 1 liste d'attente, 1 interaction</li>
     <li>2 modèles d'ordonnance : «&nbsp;Palu&nbsp;» et «&nbsp;Fièvre&nbsp;»</li>
     <li>Le nom de la clinique «&nbsp;BRONBAH&nbsp;», l'adresse «&nbsp;Kati&nbsp;» et le téléphone «&nbsp;73255873&nbsp;», avec le logo</li>
   </ul>
   <p class="text-sm mb-4">Vos données actuelles ne sont pas effacées : les données de démo s'ajoutent à côté. Le chargement ne peut se faire qu'une seule fois.</p>
-  <p class="text-sm opacity-70 mb-6">Comptes créés avec un mot de passe temporaire à changer à la première connexion : Dr Mariam Traoré (dr.traore / Medecin123!) et Douga Diarra (douga / Infirmier123!). Donnez-les en main propre, comme pour tout nouveau compte.</p>
+  <p class="text-sm opacity-70 mb-6">Comptes créés avec un mot de passe temporaire à changer à la première connexion : Dr Mariam Traoré (dr.traore / Medecin123!), Dr Aminata Diallo (dr.diallo / Medecin123!) et Douga Diarra (douga / Infirmier123!). Donnez-les en main propre, comme pour tout nouveau compte.</p>
   <form method="post" action="/admin/charger-demo">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" name="confirmer" value="oui">

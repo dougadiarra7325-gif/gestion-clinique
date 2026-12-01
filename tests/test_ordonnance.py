@@ -335,12 +335,13 @@ def test_caissier_cannot_create_prescription(client, db_session):
 
 
 def test_csrf_on_prescription_form(auth_client, db_session):
-    """POST d'ordonnance sans jeton CSRF : refusé, rien n'est créé."""
+    """POST d'ordonnance sans jeton CSRF : refusé (connexion avec
+    message « session expirée »), rien n'est créé."""
     response = auth_client.post(
         "/ordonnances/nouvelle", data=_nouvelle_form(),
         follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/"
+    assert response.headers["location"] == "/login?erreur=session"
     assert db_session.query(Prescription).count() == 0
 
 

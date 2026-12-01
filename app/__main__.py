@@ -96,6 +96,24 @@ def prepare() -> None:
             restored = None
     _run_migrations()
     _ensure_admin()
+    # v1.0.4 : premier lancement, base vide → les données de démo se
+    # chargent toutes seules (l'appli s'ouvre AVEC les données dedans,
+    # comme la démo). Ne bloque jamais le démarrage en cas d'échec.
+    try:
+        from app.database import SessionLocal
+        from app.models import User
+        from app.services import demo_data as demo_data_service
+
+        _db = SessionLocal()
+        try:
+            _admin = _db.query(User).filter(
+                User.username == "admin").first()
+            if _admin is not None:
+                demo_data_service.charger_auto_si_vide(_db, _admin)
+        finally:
+            _db.close()
+    except Exception:
+        pass
     if restored and restored.get("restored"):
         try:
             from app.services import backup as backup_service

@@ -92,14 +92,17 @@ app.include_router(interactions.router)
 app.include_router(satisfaction.router)
 
 # CSP de base. Les scripts/fonctions en ligne restent autorisés
-# ('unsafe-inline') car l'interface utilise Tailwind via CDN et de petits
-# scripts en ligne : la CSP ne remplace donc pas l'échappement Jinja2,
-# elle ajoute une seconde barrière (notamment contre le détournement
-# de cadres et le chargement de scripts depuis d'autres domaines).
+# ('unsafe-inline') car l'interface utilise de petits scripts en ligne :
+# la CSP ne remplace donc pas l'échappement Jinja2, elle ajoute une
+# seconde barrière (notamment contre le détournement de cadres et le
+# chargement de scripts depuis d'autres domaines). Depuis la v1.0.4,
+# Tailwind, htmx et la police Sora sont servis en local (/static) :
+# l'application marche sans internet et aucun domaine externe n'est
+# autorisé ici.
 CSP = (
     "default-src 'self'; "
-    "script-src 'self' https://cdn.tailwindcss.com https://unpkg.com 'unsafe-inline'; "
-    "style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
     "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
 )
@@ -132,6 +135,14 @@ async def _http_exception_handler(request: Request, exc: StarletteHTTPException)
     if exc.status_code == 401:
         return RedirectResponse(url="/login", status_code=303)
     if exc.status_code == 403:
+        # Jeton CSRF invalide ou session expirée : renvoyer vers la
+        # connexion AVEC un message clair, au lieu d'un retour silencieux
+        # vers « / » qui ramenait sur la page de mot de passe sans
+        # explication (l'utilisateur restait bloqué sans savoir pourquoi).
+        detail = str(exc.detail or "")
+        if detail in ("Jeton CSRF invalide", "Session invalide"):
+            return RedirectResponse(url="/login?erreur=session",
+                                    status_code=303)
         return RedirectResponse(url="/", status_code=303)
     return PlainTextResponse(
         content=str(exc.detail), status_code=exc.status_code,

@@ -20,6 +20,15 @@ html.dark {
   --border: #263449;
   --sidebar-bg: #0E7490;
 }
+/* Police Sora servie en local (fichier woff2 dans /static/fonts) : plus
+   besoin de Google Fonts, l'application marche sans internet. */
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('/static/fonts/sora.woff2') format('woff2');
+}
 body { background: var(--background); color: var(--text); }
 /* Titres en Sora, comme dans la démo. */
 h1, h2, .sidebar .text-xl { font-family: 'Sora', system-ui, sans-serif; }

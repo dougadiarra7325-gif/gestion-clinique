@@ -298,7 +298,8 @@ def test_cashier_cannot_restore(tmp_path, monkeypatch,
 
 
 def test_csrf_on_restore(tmp_path, monkeypatch, db_session, auth_client):
-    """POST de restauration sans jeton CSRF : refusé, rien n'est fait."""
+    """POST de restauration sans jeton CSRF : refusé (connexion avec
+    message « session expirée »), rien n'est fait."""
     _, _, auto_dir = _setup_backup(
         monkeypatch, tmp_path, db_path=_fixture_db_path(db_session))
     zip_path = backup_service.do_auto_backup()
@@ -306,7 +307,7 @@ def test_csrf_on_restore(tmp_path, monkeypatch, db_session, auth_client):
         f"/admin/sauvegardes/{zip_path.name}/restaurer",
         data={}, follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/"
+    assert response.headers["location"] == "/login?erreur=session"
     assert len(backup_service.list_auto_backups()) == 1  # pas de copie
 
 

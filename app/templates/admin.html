@@ -81,9 +81,11 @@
   <div class="card p-4">
     <h2 class="font-bold mb-3">Données de démo</h2>
     {% if demo_deja_charge %}
-    <p class="text-sm mb-2">Les données de démo sont déjà chargées dans cette application (2 patientes, 1 consultation, 1 ordonnance, 9&nbsp;755 FCFA).</p>
+    <p class="text-sm mb-2">Les données de démo sont chargées dans cette application (6 patients, 2 consultations, 2 ordonnances, 2 rendez-vous aujourd'hui, 9&nbsp;755 FCFA de recettes du jour, stock, médecins, planning…).</p>
+    <p class="text-sm mb-2">Pour donner l'application vide à une clinique cliente, videz les données de démo : tout sera supprimé sauf le compte administrateur et le journal d'activité.</p>
+    <a class="btn-secondary" href="/admin/vider-demo">Vider les données de démo</a>
     {% else %}
-    <p class="text-sm mb-2">Ajoute les données de la démo : 2 patientes, 1 consultation, 1 ordonnance, 1 paiement de 9&nbsp;755 FCFA, 1 médecin avec ses horaires, 1 employé, les réglages «&nbsp;BRONBAH / Kati / 73255873&nbsp;» et le logo. L'application démarre vide par défaut : rien n'est chargé sans ce clic.</p>
+    <p class="text-sm mb-2">Ajoute les données de la démo : 6 patients, 2 consultations, 2 ordonnances, des rendez-vous aujourd'hui et demain, 1 paiement de 9&nbsp;755 FCFA, 2 médecins avec leurs horaires, 1 employé, 6 médicaments en stock, les réglages «&nbsp;BRONBAH / Kati / 73255873&nbsp;» et le logo. Au premier lancement, ces données se chargent toutes seules si la base est vide.</p>
     <a class="btn-secondary" href="/admin/charger-demo">Charger les données de démo</a>
     {% endif %}
   </div>

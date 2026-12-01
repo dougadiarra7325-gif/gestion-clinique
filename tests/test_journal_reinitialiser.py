@@ -81,8 +81,8 @@ def test_reset_sans_confirmation_nefface_rien(auth_client, db_session):
 
 
 def test_reset_sans_csrf_refuse(auth_client, db_session):
-    """POST confirmé sans jeton CSRF : refusé (redirection), rien
-    n'est effacé."""
+    """POST confirmé sans jeton CSRF : refusé (redirection vers la
+    connexion avec un message « session expirée »), rien n'est effacé."""
     log_action(db_session, None, "auth.login_failed", "user", None, {})
     db_session.commit()
     avant = _compter(db_session)
@@ -90,7 +90,7 @@ def test_reset_sans_csrf_refuse(auth_client, db_session):
         "/admin/journal/reinitialiser", data={"confirmer": "oui"},
         follow_redirects=False)
     assert response.status_code == 303
-    assert response.headers["location"] == "/"
+    assert response.headers["location"] == "/login?erreur=session"
     assert _compter(db_session) == avant
 
 

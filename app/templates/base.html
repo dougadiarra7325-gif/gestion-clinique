@@ -4,11 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Gestion de Clinique{% endblock %}</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/htmx.org@1.9.12"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<script src="/static/tailwind.js"></script>
+<script src="/static/htmx.min.js"></script>
 <link rel="stylesheet" href="/static/style.css">
 <style>
   :root {
@@ -97,13 +94,9 @@
       {{ nav_link('/', 'Accueil', 'accueil') }}
       {{ nav_link('/patients', 'Patients', 'patients') }}
       {{ nav_link('/agenda', 'Rendez-vous', 'calendrier', exact=true) }}
-      {{ nav_link('/agenda/mois', 'Calendrier mensuel', 'calendrier', exact=true) }}
       {{ nav_link('/salle-attente', 'Salle d’attente', 'horloge', exact=true) }}
-      {{ nav_link('/liste-attente', 'Liste d’attente', 'horloge', exact=true) }}
       {{ nav_link('/consultations', 'Consultations', 'activite') }}
       {{ nav_link('/ordonnances', 'Ordonnance', 'document') }}
-      {{ nav_link('/certificats', 'Certificats', 'document', exact=true) }}
-      {{ nav_link('/consentements', 'Consentements', 'document', exact=true) }}
       {{ nav_link('/medecins', 'Médecins', 'medecin', roles=['admin']) }}
       {{ nav_link('/planning', 'Planning', 'planning') }}
       {{ nav_link('/laboratoire', 'Laboratoire', 'flacon') }}
@@ -112,11 +105,9 @@
       {{ nav_link('/facturation', 'Factures', 'carte') }}
       {{ nav_link('/cloture', 'Caisse', 'caisse', roles=['admin', 'caissier']) }}
       {{ nav_link('/pharmacie', 'Stock', 'colis') }}
-      {{ nav_link('/interactions', 'Interactions', 'flacon', roles=['admin']) }}
       {{ nav_link('/fournisseurs', 'Fournisseurs', 'camion', roles=['admin']) }}
       {{ nav_link('/gerant', 'Gérant', 'graphique', roles=['admin']) }}
       {{ nav_link('/rapports', 'Statistiques', 'camembert', roles=['admin', 'caissier']) }}
-      {{ nav_link('/qualite', 'Qualité', 'coeur', exact=true) }}
       {{ nav_link('/rappels', 'Rappels', 'cloche') }}
       {{ nav_link('/soins', 'Soins infirmiers', 'coeur') }}
       {{ nav_link('/forfaits', 'Forfaits', 'couches') }}

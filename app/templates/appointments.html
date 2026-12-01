@@ -3,7 +3,11 @@
 {% block content %}
 <div class="flex items-center justify-between mb-6">
   <h1 class="text-2xl font-bold">Agenda — {{ day.strftime('%d/%m/%Y') }}</h1>
-  <a class="btn-primary" href="/rendez-vous/nouveau">Créer RDV</a>
+  <div class="flex gap-2">
+    <a class="btn-ghost" href="/agenda/mois">Calendrier mensuel</a>
+    <a class="btn-ghost" href="/liste-attente">Liste d'attente</a>
+    <a class="btn-primary" href="/rendez-vous/nouveau">Créer RDV</a>
+  </div>
 </div>
 <form method="get" action="/agenda" class="flex gap-3 mb-4 no-print">
   <input class="input" type="date" name="jour" value="{{ day.isoformat() }}">

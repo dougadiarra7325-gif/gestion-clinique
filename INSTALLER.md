@@ -2,12 +2,12 @@
 
 ## Méthode recommandée : l'installateur (comme VS Code)
 
-Le fichier `Gestion-Clinique-Setup-v1.0.3.exe` est un vrai
+Le fichier `Gestion-Clinique-Setup-v1.0.4.exe` est un vrai
 installateur Windows : assistant d'installation, icône sur le bureau,
 raccourci dans le menu Démarrer, désinstallation propre depuis les
 Paramètres Windows.
 
-1. Téléchargez `Gestion-Clinique-Setup-v1.0.3.exe` depuis la page de
+1. Téléchargez `Gestion-Clinique-Setup-v1.0.4.exe` depuis la page de
    téléchargement (GitHub, section Releases).
 2. Double-cliquez dessus. Si Windows affiche « Windows a protégé votre
    ordinateur » (SmartScreen, parce que l'installateur n'est pas signé),
@@ -35,7 +35,7 @@ bas).
 
 ## Méthode alternative : le zip
 
-Le fichier `Gestion-Clinique-v1.0.3-windows.zip` contient le logiciel
+Le fichier `Gestion-Clinique-v1.0.4-windows.zip` contient le logiciel
 complet, sans installateur.
 
 1. Dézippez le fichier (clic droit → « Extraire tout ») dans un

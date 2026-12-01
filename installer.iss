@@ -1,8 +1,10 @@
-; Installateur Windows — Gestion de Clinique v1.0.2
+; Installateur Windows — Gestion de Clinique v1.0.3
 ;
-; v1.0.2 : l'application s'ouvre dans SA PROPRE fenêtre Windows
-; (pywebview / WebView2 d'Edge), plus dans le navigateur.
-; Le dossier d'installation est le MÊME que v1.0.1
+; v1.0.3 : refonte complète pour ressembler à la démo web (menu, tableau
+; de bord, mode sombre, recherche dans la barre latérale), bouton
+; « Charger les données de démo » dans Réglages, plus de fenêtre de
+; console noire, un seul exemplaire à la fois.
+; Le dossier d'installation est le MÊME que v1.0.1 et v1.0.2
 ; (%LOCALAPPDATA%\GestionClinique) : la mise à jour garde les
 ; données existantes (data\, backups\, Sauvegardes\).
 ; Compilé par GitHub Actions avec Inno Setup 6 (ISCC.exe), après le
@@ -25,7 +27,7 @@
 ; l'installation restent sur place).
 
 #define MyAppName "Gestion de Clinique"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.0.3"
 #define MyAppExeName "GestionClinique.exe"
 
 [Setup]

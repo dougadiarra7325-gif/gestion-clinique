@@ -19,6 +19,7 @@ from app.models import AuditLog, Practitioner, Setting, User
 from app.pdf import LOGO_EXTENSIONS, LOGO_MAX_BYTES, clinic_logo_path
 from app.services import backup as backup_service
 from app.services import comptes as comptes_service
+from app.services import demo_data as demo_data_service
 from app.ui import render
 
 router = APIRouter()
@@ -90,6 +91,7 @@ def _admin_page_context(db: Session, error: str | None = None) -> dict:
         "auto_backups": auto_info, "auto_status": auto_status,
         "auto_dir": str(backup_service.AUTO_BACKUPS_DIR),
         "usb_folder": USB_BACKUP_FOLDER, "error": error,
+        "demo_deja_charge": demo_data_service.demo_deja_charge(db),
     }
 
 
@@ -199,6 +201,44 @@ async def journal_reinitialiser(request: Request,
     log_journal_reset(db, user)
     db.commit()
     return RedirectResponse(url="/admin/journal", status_code=303)
+
+
+@router.get("/admin/charger-demo")
+def charger_demo_page(request: Request, db: Session = Depends(get_db),
+                      user: User = Depends(require_roles("admin"))):
+    """Page de confirmation du chargement des données de démo.
+
+    Les données de démo sont celles de la démo web : 2 patients, 1 médecin,
+    1 employé, 1 consultation, 1 ordonnance, 1 paiement de 9 755 FCFA, les
+    horaires du médecin et les réglages « BRONBAH / Kati / 73255873 ».
+    L'application démarre vide par défaut : rien n'est chargé sans ce clic.
+    """
+    return render(request, db, "charger_demo.html", {
+        "user": user,
+        "deja_charge": demo_data_service.demo_deja_charge(db),
+    })
+
+
+@router.post("/admin/charger-demo")
+async def charger_demo(request: Request, db: Session = Depends(get_db),
+                       user: User = Depends(require_roles("admin")),
+                       _: None = Depends(verify_csrf_token)):
+    """Charge les données de démo (administrateur seulement, avec confirmation).
+
+    Un deuxième clic est refusé : les données ne sont chargées qu'une fois.
+    Après le chargement, redirection vers le tableau de bord, qui montre
+    alors les chiffres de la démo (1 consultation aujourd'hui, 9 755 FCFA).
+    """
+    form_data = await request.form()
+    if str(form_data.get("confirmer", "")) != "oui":
+        return RedirectResponse(url="/admin/charger-demo", status_code=303)
+    try:
+        demo_data_service.charger_donnees_demo(db, user)
+    except ValueError as exc:
+        return render(request, db, "charger_demo.html", {
+            "user": user, "deja_charge": True, "error": str(exc),
+        })
+    return RedirectResponse(url="/", status_code=303)
 
 
 def _save_setting(db: Session, key: str, value: str, user_id: int) -> None:

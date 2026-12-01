@@ -76,6 +76,7 @@ ACTION_LABELS = {
     "backup.auto": "Sauvegarde automatique modifiée",
     "backup.download": "Sauvegarde téléchargée",
     "backup.restore": "Sauvegarde restaurée",
+    "demo.charger": "Données de démo chargées",
     "backup.auto_restore": "Restauration automatique",
     "journal.reset": "Journal réinitialisé",
     "leave.create": "Congé de praticien enregistré",

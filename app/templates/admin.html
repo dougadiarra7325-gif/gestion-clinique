@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Admin — Gestion de Clinique{% endblock %}
+{% block title %}Réglages — Gestion de Clinique{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">Administration</h1>
+<h1 class="text-2xl font-bold mb-6">Réglages</h1>
 {% if error %}<p class="card p-4 mb-4" style="color: var(--danger, #DC2626);">{{ error }}</p>{% endif %}
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
   <div class="card p-4">
@@ -77,6 +77,15 @@
       <div class="flex-1"><label class="text-sm">Logo (PNG ou JPG, 2 Mo max) *</label><input class="input" type="file" name="logo" accept=".png,.jpg,.jpeg" required></div>
       <button class="btn-secondary" type="submit">Téléverser le logo</button>
     </form>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Données de démo</h2>
+    {% if demo_deja_charge %}
+    <p class="text-sm mb-2">Les données de démo sont déjà chargées dans cette application (2 patientes, 1 consultation, 1 ordonnance, 9&nbsp;755 FCFA).</p>
+    {% else %}
+    <p class="text-sm mb-2">Ajoute les données de la démo : 2 patientes, 1 consultation, 1 ordonnance, 1 paiement de 9&nbsp;755 FCFA, 1 médecin avec ses horaires, 1 employé, les réglages «&nbsp;BRONBAH / Kati / 73255873&nbsp;» et le logo. L'application démarre vide par défaut : rien n'est chargé sans ce clic.</p>
+    <a class="btn-secondary" href="/admin/charger-demo">Charger les données de démo</a>
+    {% endif %}
   </div>
   <div class="card p-4">
     <h2 class="font-bold mb-3">Sauvegarde &amp; restauration</h2>

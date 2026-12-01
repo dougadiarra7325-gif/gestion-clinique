@@ -107,7 +107,8 @@ def last_six_months_revenue(db: Session) -> list[dict]:
 def last_seven_days(db: Session) -> list[dict]:
     """Activité des 7 derniers jours : encaissements et consultations par jour.
 
-    Utilisé pour le graphique animé du tableau de bord.
+    Utilisé pour le graphique animé du tableau de bord. « lettre » est
+    l'initiale du jour en français (L, M, M, J, V, S, D), comme dans la démo.
     """
     today = date.today()
     result = []
@@ -116,6 +117,7 @@ def last_seven_days(db: Session) -> list[dict]:
         activity = daily_activity(db, day)
         result.append({
             "label": day.strftime("%d/%m"),
+            "lettre": "LMMJVSD"[day.weekday()],
             "receipts": activity["receipts"],
             "consultations": activity["consultations"],
         })

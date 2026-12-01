@@ -6,6 +6,9 @@
 <title>{% block title %}Gestion de Clinique{% endblock %}</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
 <style>
   :root {
@@ -17,74 +20,143 @@
     --border: {{ theme.theme_border }};
   }
 </style>
+<script>
+  // Thème sombre : choix enregistré, sinon celui du système (comme la
+  // démo : clair / sombre / auto). Appliqué ici, avant l'affichage,
+  // pour ne pas voir un éclair clair au chargement.
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (!t) {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      if (t === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
+{% set icons = {
+  "accueil": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>',
+  "patients": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+  "calendrier": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+  "horloge": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+  "activite": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>',
+  "document": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>',
+  "medecin": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>',
+  "planning": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>',
+  "flacon": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"></path><path d="M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"></path><line x1="7.5" y1="14" x2="16.5" y2="14"></line></svg>',
+  "croix": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>',
+  "etiquette": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>',
+  "carte": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>',
+  "caisse": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+  "colis": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4L7.55 4.24"></path><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>',
+  "camion": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
+  "graphique": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>',
+  "camembert": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>',
+  "cloche": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>',
+  "coeur": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>',
+  "couches": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>',
+  "archive": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>',
+  "livre": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>',
+  "aide": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+  "reglages": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>',
+  "utilisateur": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+  "sortie": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>',
+  "lune": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
+} %}
+{% set roles_labels = {"admin": "Administrateur", "medecin": "Médecin", "infirmier": "Infirmier", "reception": "Réception", "caissier": "Caissier"} %}
+{# Lien du menu, dans l'ordre de la démo. `roles` : rôles autorisés (tous si vide).
+   `exact` : actif seulement sur l'URL exacte (pour les sous-pages). #}
+{% macro nav_link(href, label, icon, roles=none, exact=false) %}
+{% if roles is none or user.role in roles %}
+{% if exact %}{% set active = request.url.path == href %}{% elif href == '/' %}{% set active = request.url.path == '/' %}{% else %}{% set active = request.url.path == href or request.url.path.startswith(href + '/') %}{% endif %}
+<a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"><span class="nav-ico">{{ icons[icon]|safe }}</span><span>{{ label }}</span></a>
+{% endif %}
+{% endmacro %}
 <div class="flex min-h-screen">
-  <aside class="sidebar w-60 shrink-0 p-4 no-print">
-    <div class="flex items-center gap-2 mb-1">
-      {% if theme.clinic_logo %}<img src="/logo" alt="Logo {{ theme.clinic_name }}" class="h-10 w-10 object-contain shrink-0 rounded bg-white" onerror="this.remove()">{% endif %}
-      <div class="text-xl font-bold">{{ theme.clinic_name }}</div>
-    </div>
-    <div class="text-xs opacity-80 mb-6">Gestion de clinique</div>
-    <nav class="space-y-1 text-sm">
-      <a href="/">Tableau de bord</a>
-      <a href="/patients">Patients</a>
-      <a href="/archives">Archives</a>
-      <a href="/agenda">Agenda</a>
-      <a href="/planning">Planning</a>
-      <a href="/agenda/mois">Calendrier mensuel</a>
-      <a href="/salle-attente">Salle d'attente</a>
-      <a href="/liste-attente">Liste d'attente</a>
-      <a href="/consultations">Consultations</a>
-      <a href="/ordonnances">Ordonnance</a>
-      <a href="/laboratoire">Laboratoire</a>
-      <a href="/hospitalisation">Hospitalisation</a>
-      <a href="/soins">Soins infirmiers</a>
-      <a href="/pharmacie">Pharmacie</a>
-      <a href="/facturation">Facturation</a>
-      <a href="/cloture">Clôture de caisse</a>
-      <a href="/certificats">Certificats</a>
-      <a href="/consentements">Consentements</a>
-      <a href="/rappels">Rappels WhatsApp</a>
-      <a href="/forfaits">Forfaits de soins</a>
-      <a href="/qualite">Qualité (satisfaction)</a>
-      {% if user and user.role == 'admin' %}<a href="/interactions">Interactions médicamenteuses</a>{% endif %}
-      {% if user and user.role == 'admin' %}
-      <a href="/actes">Tarifs des actes</a>
-      <a href="/medecins">Médecins</a>
-      <a href="/fournisseurs">Fournisseurs</a>
-      <a href="/gerant">Tableau du gérant</a>
-      <a href="/rapports">Rapports</a>
-      <a href="/admin">Admin</a>
-      <a href="/admin/comptes">Comptes</a>
-      <a href="/admin/journal">Journal d'activité</a>
-      {% else %}
-      <a href="/rapports">Rapports</a>
-      {% endif %}
-      {% if user %}<a href="/mon-compte">Mon compte</a>{% endif %}
-      <a href="/aide">Aide</a>
-    </nav>
-    <div class="mt-8 text-xs opacity-80">
-      {% if user %}Connecté : {{ user.full_name }} ({{ user.role }})<br>
-      <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="underline">Se déconnecter</button></form>{% endif %}
-    </div>
-  </aside>
-  <main class="flex-1 p-6">
-    <div class="topbar flex flex-wrap items-center gap-3 mb-6 no-print">
-      <div class="relative w-full sm:flex-1 sm:max-w-md order-first">
+  <aside class="sidebar w-60 shrink-0 no-print flex flex-col">
+    <div class="p-4 pb-2">
+      <div class="flex items-center gap-2 mb-1">
+        {% if theme.clinic_logo %}<img src="/logo" alt="Logo {{ theme.clinic_name }}" class="h-10 w-10 object-contain shrink-0 rounded bg-white" onerror="this.remove()">{% endif %}
+        <div class="text-xl font-bold">{{ theme.clinic_name }}</div>
+      </div>
+      <div class="text-xs opacity-80 mb-3">{{ today_fr }}</div>
+      <div class="relative">
         <form action="/recherche" method="get">
-          <input id="recherche-globale" class="input" type="search" name="q"
-                 placeholder="Rechercher partout : patient, ordonnance, facture… (Ctrl+K)"
+          <input id="recherche-globale" class="input sidebar-search" type="search" name="q"
+                 placeholder="Rechercher partout..."
                  value="{{ q or '' }}" autocomplete="off"
                  hx-get="/recherche/suggestions" hx-trigger="keyup changed delay:300ms"
                  hx-target="#suggestions-recherche" hx-swap="innerHTML">
         </form>
         <div id="suggestions-recherche" class="absolute left-0 right-0 z-50"></div>
       </div>
-      <button class="btn-ghost" onclick="document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');">Mode sombre</button>
     </div>
+    <nav class="sidebar-nav flex-1 overflow-y-auto px-4 pb-2 text-sm">
+      {{ nav_link('/', 'Accueil', 'accueil') }}
+      {{ nav_link('/patients', 'Patients', 'patients') }}
+      {{ nav_link('/agenda', 'Rendez-vous', 'calendrier', exact=true) }}
+      {{ nav_link('/agenda/mois', 'Calendrier mensuel', 'calendrier', exact=true) }}
+      {{ nav_link('/salle-attente', 'Salle d’attente', 'horloge', exact=true) }}
+      {{ nav_link('/liste-attente', 'Liste d’attente', 'horloge', exact=true) }}
+      {{ nav_link('/consultations', 'Consultations', 'activite') }}
+      {{ nav_link('/ordonnances', 'Ordonnance', 'document') }}
+      {{ nav_link('/certificats', 'Certificats', 'document', exact=true) }}
+      {{ nav_link('/consentements', 'Consentements', 'document', exact=true) }}
+      {{ nav_link('/medecins', 'Médecins', 'medecin', roles=['admin']) }}
+      {{ nav_link('/planning', 'Planning', 'planning') }}
+      {{ nav_link('/laboratoire', 'Laboratoire', 'flacon') }}
+      {{ nav_link('/hospitalisation', 'Hospitalisation', 'croix') }}
+      {{ nav_link('/actes', 'Actes', 'etiquette', roles=['admin']) }}
+      {{ nav_link('/facturation', 'Factures', 'carte') }}
+      {{ nav_link('/cloture', 'Caisse', 'caisse', roles=['admin', 'caissier']) }}
+      {{ nav_link('/pharmacie', 'Stock', 'colis') }}
+      {{ nav_link('/interactions', 'Interactions', 'flacon', roles=['admin']) }}
+      {{ nav_link('/fournisseurs', 'Fournisseurs', 'camion', roles=['admin']) }}
+      {{ nav_link('/gerant', 'Gérant', 'graphique', roles=['admin']) }}
+      {{ nav_link('/rapports', 'Statistiques', 'camembert', roles=['admin', 'caissier']) }}
+      {{ nav_link('/qualite', 'Qualité', 'coeur', exact=true) }}
+      {{ nav_link('/rappels', 'Rappels', 'cloche') }}
+      {{ nav_link('/soins', 'Soins infirmiers', 'coeur') }}
+      {{ nav_link('/forfaits', 'Forfaits', 'couches') }}
+      {{ nav_link('/archives', 'Archives', 'archive') }}
+      {{ nav_link('/admin/journal', 'Journal', 'livre', roles=['admin']) }}
+      {{ nav_link('/aide', 'Aide', 'aide') }}
+      {{ nav_link('/admin', 'Réglages', 'reglages', roles=['admin']) }}
+    </nav>
+    {% if user %}
+    <div class="sidebar-footer p-4 pt-2 text-xs border-t border-white/20">
+      <div class="font-bold text-sm">{{ user.full_name }}</div>
+      <div class="opacity-80 mb-2">{{ roles_labels[user.role] }} · {{ user.username }}</div>
+      <div class="flex flex-wrap gap-2 mb-2">
+        <a class="sidebar-btn" href="/mon-compte"><span class="nav-ico">{{ icons['utilisateur']|safe }}</span>Mon compte</a>
+        {% if user.role == 'admin' %}<a class="sidebar-btn" href="/admin/comptes"><span class="nav-ico">{{ icons['patients']|safe }}</span>Comptes</a>{% endif %}
+        <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="sidebar-btn"><span class="nav-ico">{{ icons['sortie']|safe }}</span>Se déconnecter</button></form>
+        <button type="button" class="sidebar-btn" id="bascule-sombre"><span class="nav-ico">{{ icons['lune']|safe }}</span><span id="bascule-sombre-label">Mode sombre</span></button>
+      </div>
+      <div class="opacity-70 mb-1">Ctrl+K recherche · N nouveau patient · R rendez-vous · F facture</div>
+      {% if theme.clinic_phone %}<div class="opacity-80">{{ theme.clinic_phone }}</div>{% endif %}
+    </div>
+    {% endif %}
+  </aside>
+  <main class="flex-1 p-6">
     <script>
-      if (localStorage.getItem('theme') === 'dark') { document.documentElement.classList.add('dark'); }
+      // Bouton mode sombre (clair / sombre, choix enregistré).
+      (function () {
+        var btn = document.getElementById('bascule-sombre');
+        var label = document.getElementById('bascule-sombre-label');
+        function maj() {
+          var sombre = document.documentElement.classList.contains('dark');
+          if (label) label.textContent = sombre ? 'Mode clair' : 'Mode sombre';
+        }
+        if (btn) btn.addEventListener('click', function () {
+          var sombre = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('theme', sombre ? 'dark' : 'light'); } catch (e) {}
+          maj();
+        });
+        maj();
+      })();
       // Raccourcis clavier : N = nouveau patient, R = nouveau rendez-vous, F = facturation.
       document.addEventListener('keydown', function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;

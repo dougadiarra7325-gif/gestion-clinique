@@ -17,7 +17,7 @@
     <form method="post" action="/login" class="space-y-4">
       <div>
         <label class="text-sm font-semibold">Nom d'utilisateur ou e-mail</label>
-        <input class="input" type="text" name="username" required autofocus>
+        <input class="input" type="text" name="username" required autofocus placeholder="Ex: admin ou admin@clinique.local">
       </div>
       <div>
         <label class="text-sm font-semibold">Mot de passe</label>
@@ -31,6 +31,7 @@
       </div>
       <button class="btn-primary w-full" type="submit">Se connecter</button>
     </form>
+    <p class="text-xs opacity-70 mt-4">Première connexion&nbsp;? L'administrateur de la clinique vous donne votre nom d'utilisateur et votre mot de passe temporaire, en personne. Mot de passe oublié&nbsp;? C'est aussi l'administrateur qui vous en donne un nouveau&nbsp;: l'application ne peut pas envoyer d'e-mail.</p>
     <p class="text-xs opacity-60 mt-6">Application locale — vos données restent sur cet ordinateur.</p>
   </div>
 </div>

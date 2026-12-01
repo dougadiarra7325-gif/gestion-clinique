@@ -88,8 +88,14 @@ def log_patient_read(db: Session, patient: Patient, user: User) -> None:
 
 
 def last_visit(db: Session, patient: Patient):
-    """Date de la dernière visite (consultation ou RDV), ou date d'inscription."""
-    last = patient.created_at
+    """Date de la dernière visite (consultation ou rendez-vous), ou None.
+
+    L'inscription ne compte pas comme une visite : un patient inscrit
+    mais jamais vu est « perdu de vue », comme dans la démo (le patient
+    de la démo sans consultation ni rendez-vous a une dernière visite
+    vide et apparaît dans la liste des perdus de vue).
+    """
+    last = None
     last_consult = (
         db.query(Consultation)
         .filter(Consultation.patient_id == patient.id,
@@ -97,7 +103,7 @@ def last_visit(db: Session, patient: Patient):
         .order_by(Consultation.created_at.desc())
         .first()
     )
-    if last_consult and last_consult.created_at > last:
+    if last_consult:
         last = last_consult.created_at
     last_appt = (
         db.query(Appointment)
@@ -106,7 +112,7 @@ def last_visit(db: Session, patient: Patient):
         .order_by(Appointment.start_at.desc())
         .first()
     )
-    if last_appt and last_appt.start_at > last:
+    if last_appt and (last is None or last_appt.start_at > last):
         last = last_appt.start_at
     return last
 
@@ -114,16 +120,18 @@ def last_visit(db: Session, patient: Patient):
 def lost_patients(db: Session, months: int = 3) -> list[dict]:
     """Patients perdus de vue : aucune visite depuis `months` mois.
 
-    La dernière visite est la plus récente entre consultation, RDV et
-    inscription. Triés par ancienneté (les plus éloignés d'abord).
+    La dernière visite est la plus récente entre consultation et RDV
+    (l'inscription ne compte pas). Un patient jamais vu (dernière visite
+    vide) est perdu de vue. Triés par ancienneté (les plus éloignés
+    d'abord, les jamais vus en tête).
     """
     threshold = datetime_now_minus_months(months)
     result = []
     for patient in db.query(Patient).filter(Patient.archived.is_(False)).all():
         last = last_visit(db, patient)
-        if last < threshold:
+        if last is None or last < threshold:
             result.append({"patient": patient, "last_visit": last})
-    result.sort(key=lambda item: item["last_visit"])
+    result.sort(key=lambda item: item["last_visit"] or datetime.min)
     return result
 
 

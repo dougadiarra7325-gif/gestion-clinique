@@ -1,4 +1,5 @@
 """Rendu HTML : templates Jinja2 + thème (couleurs modifiables en Admin)."""
+from datetime import date
 from pathlib import Path
 
 from fastapi import Request
@@ -11,6 +12,19 @@ from app.security import COOKIE_NAME, decode_access_token
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+# Date française courte, comme dans la démo (« mar. 1 déc. 2026 »).
+# Sans dépendance à la locale du système (les locales fr_FR ne sont pas
+# toujours installées sur Windows).
+_JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+_MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin",
+         "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+
+
+def today_fr(day: date | None = None) -> str:
+    """Date du jour en français court : « mar. 1 déc. 2026 »."""
+    day = day or date.today()
+    return f"{_JOURS[day.weekday()]} {day.day} {_MOIS[day.month - 1]} {day.year}"
 
 
 def get_theme(db: Session) -> dict:
@@ -52,6 +66,7 @@ def render(request: Request, db: Session, name: str, context: dict | None = None
         "request": request,
         "theme": get_theme(db),
         "csrf_token": get_csrf_token(request),
+        "today_fr": today_fr(),
     }
     if context:
         ctx.update(context)

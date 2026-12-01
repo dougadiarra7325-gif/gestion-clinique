@@ -2,12 +2,12 @@
 
 ## Méthode recommandée : l'installateur (comme VS Code)
 
-Le fichier `Gestion-Clinique-Setup-v1.0.2.exe` est un vrai
+Le fichier `Gestion-Clinique-Setup-v1.0.3.exe` est un vrai
 installateur Windows : assistant d'installation, icône sur le bureau,
 raccourci dans le menu Démarrer, désinstallation propre depuis les
 Paramètres Windows.
 
-1. Téléchargez `Gestion-Clinique-Setup-v1.0.2.exe` depuis la page de
+1. Téléchargez `Gestion-Clinique-Setup-v1.0.3.exe` depuis la page de
    téléchargement (GitHub, section Releases).
 2. Double-cliquez dessus. Si Windows affiche « Windows a protégé votre
    ordinateur » (SmartScreen, parce que l'installateur n'est pas signé),
@@ -24,8 +24,10 @@ Paramètres Windows.
    Clinique** sur le bureau (ou dans le menu Démarrer).
 6. Pour arrêter l'application, **fermez simplement sa fenêtre** (la
    croix en haut à droite) : une sauvegarde est faite automatiquement
-   à la fermeture. Vous pouvez aussi appuyer sur **Ctrl+C** dans la
-   fenêtre noire qui s'ouvre avec l'application.
+   à la fermeture. Il n'y a plus de fenêtre noire derrière
+   l'application : si elle s'ouvre un jour dans le navigateur (WebView2
+   absent, voir plus bas), on l'arrête depuis le Gestionnaire des
+   tâches (Ctrl+Maj+Échap → GestionClinique.exe → Fin de tâche).
 
 Pour désinstaller : Paramètres Windows → Applications → Gestion de
 Clinique → Désinstaller. Vos données ne sont pas effacées (voir plus
@@ -33,7 +35,7 @@ bas).
 
 ## Méthode alternative : le zip
 
-Le fichier `Gestion-Clinique-v1.0.2-windows.zip` contient le logiciel
+Le fichier `Gestion-Clinique-v1.0.3-windows.zip` contient le logiciel
 complet, sans installateur.
 
 1. Dézippez le fichier (clic droit → « Extraire tout ») dans un
@@ -41,8 +43,7 @@ complet, sans installateur.
 2. Double-cliquez sur **GestionClinique.exe** : la fenêtre de
    l'application s'ouvre toute seule (sa propre fenêtre Windows).
 3. Pour arrêter : fermez la fenêtre de l'application (une sauvegarde
-   est faite automatiquement à la fermeture), ou **Ctrl+C** dans la
-   fenêtre noire.
+   est faite automatiquement à la fermeture).
 
 Astuce : pour lancer en un clic depuis le bureau, faites un clic droit
 sur `GestionClinique.exe` → « Envoyer vers » → « Bureau (créer un
@@ -56,6 +57,12 @@ Elle tourne toujours **sur votre ordinateur, sans internet** : ce
 n'est pas un site web, la fenêtre n'est que l'affichage du logiciel.
 Vos données restent sur votre ordinateur, personne d'autre ne peut y
 accéder, et l'application fonctionne même sans connexion internet.
+
+Depuis la version 1.0.3, il n'y a plus de fenêtre noire (console)
+derrière l'application, et un seul exemplaire tourne à la fois : si
+vous double-cliquez une deuxième fois sur l'icône pendant que
+l'application est déjà ouverte, rien ne se passe (la fenêtre déjà
+ouverte reste la seule).
 
 Si la fenêtre ne s'ouvre pas sur un très vieux Windows (WebView2
 absent), l'application s'ouvre dans le navigateur à la place, pour
@@ -73,6 +80,10 @@ Microsoft, installez-le, puis relancez l'application.
   temporaire, à changer à sa première connexion.
 - Allez dans **Réglages** pour mettre le nom, l'adresse et le téléphone
   de votre clinique : ils apparaîtront sur les ordonnances et les factures.
+- Pour retrouver les données de la démo (2 patientes, 1 consultation,
+  1 ordonnance, 9 755 FCFA) : **Réglages → Données de démo → Charger
+  les données de démo**. L'application démarre vide par défaut : rien
+  n'est chargé sans ce clic, et le chargement ne se fait qu'une seule fois.
 
 ## Où sont les données (important)
 
@@ -91,8 +102,7 @@ Toutes les données sont dans le dossier du programme :
 
 Quand une nouvelle version arrive, on vous donne un nouvel installateur.
 
-1. **Fermez l'application** (fermez sa fenêtre, ou Ctrl+C dans la
-   fenêtre noire).
+1. **Fermez l'application** (fermez sa fenêtre).
 2. Lancez le nouvel installateur : il remplace **seulement le
    programme**, jamais les données. Vos dossiers `data/`, `backups/` et
    `Sauvegardes/` sont conservés automatiquement.

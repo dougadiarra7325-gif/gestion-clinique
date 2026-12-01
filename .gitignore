@@ -22,6 +22,14 @@ Sauvegardes/
 *.sqlite-wal
 *.sqlite-shm
 
+# Exception : le logo de la démo (app/data/demo-logo.jpg) DOIT être
+# versionné — le spec PyInstaller l'embarque, et le bouton « Charger
+# les données de démo » le copie dans data/ comme logo de la clinique.
+# (La base réelle, elle, reste dans le dossier data/ à la racine,
+# toujours ignoré ci-dessus.)
+!app/data/
+!app/data/demo-logo.jpg
+
 # Build PyInstaller (le .spec, lui, DOIT être versionné : c'est la recette)
 dist/
 build/

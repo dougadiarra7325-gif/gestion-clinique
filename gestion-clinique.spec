@@ -53,6 +53,11 @@ a = Analysis(
         # Templates Jinja2 (65 pages) et CSS.
         ('app/templates', 'app/templates'),
         ('app/static', 'app/static'),
+        # Logo de la démo (app/data/demo-logo.jpg) : le bouton « Charger
+        # les données de démo » le copie dans data/ comme logo de la
+        # clinique. La base de données n'est PAS empaquetée (data/ est
+        # créé par l'application au premier lancement).
+        ('app/data', 'app/data'),
         # Migrations Alembic + configuration (script_location = alembic).
         ('alembic', 'alembic'),
         ('alembic.ini', '.'),
@@ -95,10 +100,13 @@ exe = EXE(
     # Pas de compression UPX : elle déclenche parfois des faux positifs
     # d'antivirus sur Windows.
     upx=False,
-    # Fenêtre de console gardée : l'utilisateur voit que le serveur tourne
-    # et peut l'arrêter proprement avec Ctrl+C (la sauvegarde de fermeture
-    # se fait alors). Ne pas passer en mode fenêtré.
-    console=True,
+    # Mode fenêtré : AUCUNE fenêtre de console noire derrière l'appli.
+    # (v1.0.2 gardait la console : l'utilisateur voyait des fenêtres de
+    # terminal noires avec les journaux du serveur. La sauvegarde de
+    # fermeture se fait quand même : fermer la fenêtre native arrête le
+    # serveur proprement, et le repli navigateur s'arrête depuis le
+    # Gestionnaire des tâches — voir INSTALLER.md.)
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

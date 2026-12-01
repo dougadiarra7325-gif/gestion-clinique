@@ -10,9 +10,48 @@ from app.audit import log_action
 from app.models import DrugInteraction, User
 from app.schemas import DrugInteractionCreate
 
+# Les 8 exemples d'interactions de la démo web : ils sont insérés à la
+# première ouverture du module quand la table est vide (l'admin peut les
+# modifier ou les archiver ensuite). Sans eux, la page Interactions
+# démarre vide alors que la démo les montre.
+EXEMPLES_INTERACTIONS = [
+    ("Warfarine", "Aspirine",
+     "Risque hémorragique majoré : éviter l'association sans avis médical."),
+    ("Warfarine", "Ibuprofène",
+     "Anti-inflammatoire + anticoagulant : risque de saignement digestif."),
+    ("Méthotrexate", "Ibuprofène",
+     "L'ibuprofène augmente la toxicité du méthotrexate."),
+    ("Metformine", "Produit de contraste iodé",
+     "Risque d'acidose lactique : arrêter la metformine avant l'examen."),
+    ("Ciprofloxacine", "Théophylline",
+     "La ciprofloxacine augmente les taux de théophylline (toxicité)."),
+    ("Simvastatine", "Clarithromycine",
+     "Risque de rhabdomyolyse : association déconseillée."),
+    ("Tramadol", "Sertraline",
+     "Risque de syndrome sérotoninergique."),
+    ("Sildénafil", "Dérivés nitrés",
+     "Hypotension sévère possible : association contre-indiquée."),
+]
+
+
+def ensure_exemples_interactions(db: Session) -> int:
+    """Insère les 8 exemples si la table est vide. Retourne le nombre ajouté."""
+    if db.query(DrugInteraction).filter(
+            DrugInteraction.archived.is_(False)).count() > 0:
+        return 0
+    for med_a, med_b, message in EXEMPLES_INTERACTIONS:
+        db.add(DrugInteraction(
+            medication_a=med_a, medication_b=med_b, message=message))
+    db.commit()
+    return len(EXEMPLES_INTERACTIONS)
+
 
 def list_interactions(db: Session) -> list[DrugInteraction]:
-    """Interactions enregistrées (non archivées)."""
+    """Interactions enregistrées (non archivées).
+
+    À la première ouverture, les 8 exemples de la démo sont insérés.
+    """
+    ensure_exemples_interactions(db)
     return (
         db.query(DrugInteraction)
         .filter(DrugInteraction.archived.is_(False))

@@ -56,6 +56,18 @@ def _wait_for_server(timeout: float = 30.0) -> bool:
     return False
 
 
+def _server_already_running() -> bool:
+    """Un autre exemplaire tourne-t-il déjà ? (Un seul double-clic = une
+    seule fenêtre : sans ce garde, chaque double-clic sur l'icône
+    ouvrait une nouvelle fenêtre par-dessus la première, avec des
+    fenêtres de console noires derrière.)"""
+    try:
+        with urllib.request.urlopen(URL + "/login", timeout=1) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
 def _open_in_browser() -> None:
     """Repli : ouvrir l'application dans le navigateur par défaut."""
     import webbrowser
@@ -82,6 +94,10 @@ def _open_native_window() -> bool:
 
 
 def main() -> None:
+    # Une seule instance à la fois : si le serveur répond déjà, une
+    # fenêtre est déjà ouverte — on quitte sans rien faire.
+    if _server_already_running():
+        return
     prepare()
     config = uvicorn.Config("app.main:app", host="127.0.0.1", port=8000, log_level="info")
     server = uvicorn.Server(config)
@@ -95,7 +111,9 @@ def main() -> None:
         if not _open_native_window():
             _open_in_browser()
             # Repli navigateur : le serveur continue de tourner tant que
-            # la console est ouverte (Ctrl+C pour arrêter, comme avant).
+            # le processus vit. Sans fenêtre de console (mode fenêtré),
+            # on l'arrête depuis le Gestionnaire des tâches
+            # (GestionClinique.exe) — voir INSTALLER.md.
             try:
                 while thread.is_alive():
                     thread.join(timeout=1)

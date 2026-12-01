@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag de la release (ex. v1.0.2)'
+        description: 'Tag de la release (ex. v1.0.3)'
         required: true
-        default: 'v1.0.2'
+        default: 'v1.0.3'
   push:
     tags:
       - 'v*'
@@ -84,6 +84,7 @@ jobs:
             Méthode recommandée : télécharger Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe, double-cliquer et suivre l'assistant (icône sur le bureau, raccourci dans le menu Démarrer). L'application s'ouvre dans sa propre fenêtre Windows (plus besoin du navigateur).
             Alternative : dézipper Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip, puis double-cliquer sur GestionClinique.exe.
             Première connexion : admin / Admin1234! (mot de passe à changer). Sur la page de connexion, l'œil à droite du mot de passe permet de voir ce qu'on tape.
+            Nouveautés v1.0.3 : l'application ressemble à la démo web — même menu (Accueil, Patients, Rendez-vous, Salle d'attente, Consultations, Ordonnance, Médecins, Planning, Laboratoire, Hospitalisation, Actes, Factures, Caisse, Stock, Fournisseurs, Gérant, Statistiques, Rappels, Soins infirmiers, Forfaits, Archives, Journal, Aide, Réglages), tableau de bord avec les 4 chiffres, le bandeau « patient perdu de vue » et les deux graphiques des 7 derniers jours, recherche dans la barre latérale, mode sombre comme dans la démo. Plus de fenêtre de console noire derrière l'application, et un seul exemplaire à la fois (un double-clic de plus ne rouvre pas une deuxième fenêtre). Dans Réglages, le bouton « Charger les données de démo » ajoute les données de la démo (2 patientes, 1 consultation, 1 ordonnance, 9 755 FCFA) — l'application démarre toujours vide par défaut.
             Voir INSTALLER.md dans le zip pour les premiers pas.
           files: |
             Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe

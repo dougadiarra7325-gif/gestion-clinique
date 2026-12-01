@@ -16,17 +16,19 @@ def archive_inactive_patients(db: Session, user: User,
                               years: int = 5) -> list[Patient]:
     """Archive automatiquement les patients sans visite depuis `years` ans.
 
-    La dernière visite est la plus récente entre consultation, RDV et
-    inscription. Retourne les patients archivés par cet appel.
+    La dernière visite est la plus récente entre consultation et RDV
+    (l'inscription ne compte pas) ; un patient jamais vu est archivé
+    aussi. Retourne les patients archivés par cet appel.
     """
     threshold = datetime.now() - timedelta(days=365 * years)
     archived = []
     for patient in db.query(Patient).filter(Patient.archived.is_(False)).all():
-        if last_visit(db, patient) < threshold:
+        last = last_visit(db, patient)
+        if last is None or last < threshold:
             patient.archived = True
             archived.append(patient)
             log_action(db, user, "patient.auto_archive", "patient", patient.id,
-                       {"derniere_visite": last_visit(db, patient).strftime("%Y-%m-%d")})
+                       {"derniere_visite": last.strftime("%Y-%m-%d") if last else None})
     db.commit()
     return archived
 

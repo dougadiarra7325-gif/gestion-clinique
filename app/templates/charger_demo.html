@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Charger les données de démo — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Charger les données de démo</h1>
+<div class="card p-6 max-w-2xl">
+  {% if error %}
+  <p class="text-sm text-red-600 mb-4">{{ error }}</p>
+  {% endif %}
+  {% if deja_charge %}
+  <p class="text-sm mb-4">Les données de démo sont déjà chargées dans cette application.</p>
+  <p class="text-sm opacity-70 mb-4">Pour repartir d'une base vide, restaurez une sauvegarde faite avant le chargement, ou réinstallez l'application (les données actuelles seront gardées dans le dossier Sauvegardes).</p>
+  <a class="btn-primary" href="/">Retour au tableau de bord</a>
+  {% else %}
+  <p class="text-sm mb-4">Cette action ajoute dans l'application les données de la démo&nbsp;: celles que vous avez testées dans la démo web. Après le chargement, le tableau de bord affichera <strong>1 consultation aujourd'hui</strong> et <strong>9&nbsp;755 FCFA de recettes du jour</strong>, comme dans la démo.</p>
+  <p class="text-sm mb-4">Ce qui sera ajouté&nbsp;:</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    <li>2 patientes : Aïcha Diallo et Fatoumata Koné</li>
+    <li>1 consultation aujourd'hui (Aïcha Diallo, Dr Mariam Traoré) — paludisme simple, 9&nbsp;755 FCFA</li>
+    <li>1 facture et 1 paiement de 9&nbsp;755 FCFA en espèces, plus la clôture de la journée</li>
+    <li>1 ordonnance (N° ORD-000001, Fatoumata Koné)</li>
+    <li>1 médecin : Dr Mariam Traoré, avec ses horaires (lundi et mardi 08:00–17:00, repos mercredi à dimanche)</li>
+    <li>1 employé : Douga Diarra (infirmier)</li>
+    <li>2 modèles d'ordonnance : «&nbsp;Palu&nbsp;» et «&nbsp;Fièvre&nbsp;»</li>
+    <li>Le nom de la clinique «&nbsp;BRONBAH&nbsp;», l'adresse «&nbsp;Kati&nbsp;» et le téléphone «&nbsp;73255873&nbsp;», avec le logo</li>
+  </ul>
+  <p class="text-sm mb-4">Vos données actuelles ne sont pas effacées : les données de démo s'ajoutent à côté. Le chargement ne peut se faire qu'une seule fois.</p>
+  <p class="text-sm opacity-70 mb-6">Comptes créés avec un mot de passe temporaire à changer à la première connexion : Dr Mariam Traoré (dr.traore / Medecin123!) et Douga Diarra (douga / Infirmier123!). Donnez-les en main propre, comme pour tout nouveau compte.</p>
+  <form method="post" action="/admin/charger-demo">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="confirmer" value="oui">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Oui, charger les données de démo</button>
+    <a class="btn-ghost" href="/admin">Annuler</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

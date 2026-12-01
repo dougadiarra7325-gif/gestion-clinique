@@ -2,7 +2,7 @@
 {% block title %}Patients perdus de vue — Gestion de Clinique{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">Patients perdus de vue</h1>
-<p class="text-sm opacity-70 mb-4">Patients sans consultation ni rendez-vous depuis 3 mois (dernière visite : consultation, rendez-vous ou inscription).</p>
+<p class="text-sm opacity-70 mb-4">Patients sans consultation ni rendez-vous depuis 3 mois (l'inscription ne compte pas comme une visite).</p>
 <div class="card p-4">
   {% if lost %}
   <table class="data">
@@ -12,7 +12,7 @@
       <tr>
         <td><a class="underline" href="/patients/{{ item.patient.id }}">{{ item.patient.first_name }} {{ item.patient.last_name }} ({{ item.patient.code }})</a></td>
         <td>{{ item.patient.phone or '—' }}</td>
-        <td>{{ item.last_visit.strftime('%d/%m/%Y') }}</td>
+        <td>{% if item.last_visit %}{{ item.last_visit.strftime('%d/%m/%Y') }}{% else %}Jamais vu(e){% endif %}</td>
         <td><a class="btn-ghost" href="/rendez-vous/nouveau?patient_id={{ item.patient.id }}">Prendre RDV</a></td>
       </tr>
       {% endfor %}

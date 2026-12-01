@@ -15,22 +15,28 @@
 {% endif %}
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
   <div class="card p-4">
-    <div class="text-sm opacity-70">Rendez-vous du jour</div>
+    <div class="text-sm opacity-70">Rendez-vous aujourd'hui</div>
     <div class="text-3xl font-bold">{{ agenda|length }}</div>
   </div>
   <div class="card p-4">
-    <div class="text-sm opacity-70">Patients en attente</div>
-    <div class="text-3xl font-bold">{{ waiting|length }}</div>
-  </div>
-  <div class="card p-4">
-    <div class="text-sm opacity-70">Encaissements du jour</div>
-    <div class="text-3xl font-bold" style="color: var(--secondary)">{{ activity.receipts|fcfa }}</div>
-  </div>
-  <div class="card p-4">
-    <div class="text-sm opacity-70">Consultations du jour</div>
+    <div class="text-sm opacity-70">Consultations aujourd'hui</div>
     <div class="text-3xl font-bold">{{ activity.consultations }}</div>
   </div>
+  <div class="card p-4">
+    <div class="text-sm opacity-70">Recettes du jour</div>
+    <div class="text-3xl font-bold" style="color: var(--secondary)">{{ activity.receipts|fcfa }}</div>
+    <div class="text-xs opacity-70">Mois&nbsp;: {{ revenue_month|fcfa }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-sm opacity-70">Patients enregistrés</div>
+    <div class="text-3xl font-bold">{{ patients_total }}</div>
+  </div>
 </div>
+{% if lost_patients %}
+<a class="bandeau-perdu mb-6" href="/patients/perdus-de-vue">
+  <strong>{{ lost_patients|length }} patient{% if lost_patients|length > 1 %}s{% endif %} perdu{% if lost_patients|length > 1 %}s{% endif %} de vue</strong> — Sans consultation ni rendez-vous depuis plus de 3 mois. Voir la liste et les relancer →
+</a>
+{% endif %}
 <div class="flex gap-3 mb-6 no-print">
   <a class="btn-primary" href="/rendez-vous/nouveau">Créer RDV</a>
   <a class="btn-secondary" href="/consultations/nouveau">Nouvelle consultation</a>
@@ -64,23 +70,42 @@
 </div>
 {% endif %}
 <div class="card p-4 mb-6">
-  <h2 class="font-bold mb-3">Recettes et consultations — 7 derniers jours</h2>
-  <div class="flex items-end gap-2" style="height:120px">
-    {% for d in seven_days %}
-    <div class="flex-1 flex flex-col items-center gap-1">
-      <div class="text-xs font-bold">{{ d.receipts|fcfa }}</div>
-      <div class="w-full rounded-t" style="height:{{ (d.receipts * 70 / max_receipts)|int }}px;background:var(--primary);min-height:2px"></div>
-      <div class="text-xs opacity-70">{{ d.label }}</div>
-      <div class="text-xs opacity-70">{{ d.consultations }} consult.</div>
+  <h2 class="font-bold mb-3">Activité des 7 derniers jours</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div>
+      <h3 class="text-sm font-bold mb-2">Recettes par jour</h3>
+      <div class="flex items-end gap-2" style="height:120px">
+        {% for d in seven_days %}
+        <div class="flex-1 flex flex-col items-center gap-1">
+          <div class="text-xs font-bold">{{ d.receipts|fcfa }}</div>
+          <div class="w-full rounded-t" style="height:{{ (d.receipts * 70 / max_receipts)|int }}px;background:var(--primary);min-height:2px"></div>
+          <div class="text-xs opacity-70">{{ d.lettre }}</div>
+        </div>
+        {% endfor %}
+      </div>
     </div>
-    {% endfor %}
+    <div>
+      <h3 class="text-sm font-bold mb-2">Consultations par jour</h3>
+      <div class="flex items-end gap-2" style="height:120px">
+        {% for d in seven_days %}
+        <div class="flex-1 flex flex-col items-center gap-1">
+          <div class="text-xs font-bold">{{ d.consultations }}</div>
+          <div class="w-full rounded-t" style="height:{{ (d.consultations * 70 / max_consultations)|int }}px;background:var(--secondary);min-height:2px"></div>
+          <div class="text-xs opacity-70">{{ d.lettre }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
   </div>
 </div>
-<div class="card p-4">
-  <h2 class="font-bold mb-3">Rendez-vous du jour</h2>
+<div class="card p-4 mb-6">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-bold">Rendez-vous du jour</h2>
+    <a class="btn-ghost" href="/agenda">Tout l'agenda →</a>
+  </div>
   {% if agenda %}
   <table class="data">
-    <thead><tr><th>Heure</th><th>Patient</th><th>Praticien</th><th>Motif</th><th>Statut</th></tr></thead>
+    <thead><tr><th>Heure</th><th>Patient</th><th>Praticien</th><th>Motif</th><th>Statut</th><th></th></tr></thead>
     <tbody>
       {% for a in agenda %}
       <tr>
@@ -89,12 +114,44 @@
         <td>{{ a.practitioner.user.full_name }}</td>
         <td>{{ a.reason or '' }}</td>
         <td>{{ a.status }}</td>
+        <td>
+          {% if a.status not in ('termine', 'annule', 'absent') %}
+          <form method="post" action="/rendez-vous/{{ a.id }}/statut" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="status" value="termine">
+            <button type="submit" class="btn-ghost">Marquer honoré</button>
+          </form>
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="text-sm opacity-70">Aucun rendez-vous aujourd'hui.</p>
+  <p class="text-sm opacity-70">Aucun rendez-vous aujourd'hui — Les rendez-vous pris pour cette date apparaîtront ici.</p>
+  {% endif %}
+</div>
+<div class="card p-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-bold">Dernières consultations</h2>
+    <a class="btn-ghost" href="/consultations">Toutes les consultations →</a>
+  </div>
+  {% if recent_consultations %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Patient</th><th>Motif</th><th>Montant</th></tr></thead>
+    <tbody>
+      {% for item in recent_consultations %}
+      <tr>
+        <td>{{ item.consultation.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ item.patient.id }}">{{ item.patient.first_name }} {{ item.patient.last_name }}</a></td>
+        <td>{{ item.consultation.motif }}</td>
+        <td>{{ item.fee|fcfa }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucune consultation pour le moment.</p>
   {% endif %}
 </div>
 {% endblock %}

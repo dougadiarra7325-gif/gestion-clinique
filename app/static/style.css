@@ -7,25 +7,49 @@
   --card: #FFFFFF;
   --text: #1E293B;
   --border: #E2E8F0;
+  --sidebar-bg: #087F8C;
 }
 html.dark {
-  --primary: #0E7490;
-  --secondary: #0F766E;
-  --background: #0F172A;
-  --card: #1E293B;
+  /* Couleurs du mode sombre de la démo : fond #0b1220, cartes #152130,
+     accent éclairci #2fb3c9, secondaire #2dd4bf. */
+  --primary: #2fb3c9;
+  --secondary: #2dd4bf;
+  --background: #0b1220;
+  --card: #152130;
   --text: #F1F5F9;
-  --border: #334155;
+  --border: #263449;
+  --sidebar-bg: #0E7490;
 }
 body { background: var(--background); color: var(--text); }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; }
+/* Titres en Sora, comme dans la démo. */
+h1, h2, .sidebar .text-xl { font-family: 'Sora', system-ui, sans-serif; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
 .btn-primary { background: var(--primary); color: #fff; border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 600; }
 .btn-primary:hover { filter: brightness(1.1); }
 .btn-secondary { background: var(--secondary); color: #fff; border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 600; }
 .btn-secondary:hover { filter: brightness(1.1); }
+/* En mode sombre, l'accent éclairci porte un texte sombre (lisible). */
+html.dark .btn-primary { color: #06222b; }
+html.dark .btn-secondary { color: #052e2b; }
+html.dark .btn-filtre-actif { color: #06222b; }
 .btn-ghost { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 1rem; }
-.sidebar { background: var(--primary); color: #fff; }
+.sidebar { background: var(--sidebar-bg); color: #fff; }
 .sidebar a { display: block; padding: 0.6rem 1rem; border-radius: 0.5rem; }
 .sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,0.18); }
+/* Liens du menu : icône fine + libellé, comme dans la démo. */
+.nav-link { display: flex !important; align-items: center; gap: 0.6rem; }
+.nav-ico { display: inline-flex; flex-shrink: 0; }
+.nav-ico svg { width: 16px; height: 16px; }
+/* Recherche dans la barre latérale (comme dans la démo). */
+.sidebar-search { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.25); color: #fff; }
+.sidebar-search::placeholder { color: rgba(255,255,255,0.75); }
+.sidebar-search:focus { outline: 2px solid rgba(255,255,255,0.5); }
+/* Boutons du bas de la barre latérale (Mon compte, Comptes, Se déconnecter, Mode sombre). */
+.sidebar-btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.6rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.35); color: #fff; font-size: 0.75rem; line-height: 1.2; background: transparent; cursor: pointer; }
+.sidebar-btn:hover { background: rgba(255,255,255,0.18); }
+/* Bandeau « patient perdu de vue » du tableau de bord (démo). */
+.bandeau-perdu { display: block; background: #FEF3C7; border: 1px solid #F59E0B; color: #92400E; border-radius: 14px; padding: 0.75rem 1rem; }
+html.dark .bandeau-perdu { background: #422006; border-color: #B45309; color: #FDE68A; }
 .badge-ok { background: var(--secondary); color: #fff; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
 .badge-warn { background: #B45309; color: #fff; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
 .badge-danger { background: #B91C1C; color: #fff; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }

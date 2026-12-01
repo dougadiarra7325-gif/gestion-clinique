@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Liste d'attente — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Liste d'attente</h1>
+{% if freed_slot and proposal %}
+<div class="card p-4 mb-6" style="border-color:var(--secondary)">
+  <h2 class="font-bold mb-2" style="color:var(--secondary)">Un créneau vient de se libérer !</h2>
+  <p class="text-sm mb-3">Créneau : {{ freed_slot.start.strftime('%d/%m/%Y %H:%M') }} — {{ freed_slot.end.strftime('%H:%M') }}.
+  Premier de la liste pour ce praticien : <strong>{{ proposal.patient.first_name }} {{ proposal.patient.last_name }}</strong>
+  (inscrit le {{ proposal.created_at.strftime('%d/%m/%Y') }}{% if proposal.reason %}, motif : {{ proposal.reason }}{% endif %}).</p>
+  <form method="post" action="/liste-attente/{{ proposal.id }}/proposer">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="start_at" value="{{ freed_slot.start.isoformat() }}">
+    <input type="hidden" name="end_at" value="{{ freed_slot.end.isoformat() }}">
+    <button class="btn-primary" type="submit">Proposer ce créneau à {{ proposal.patient.first_name }}</button>
+  </form>
+</div>
+{% endif %}
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Inscrire un patient</h2>
+  <form method="post" action="/liste-attente" class="flex gap-2 items-end flex-wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="text-sm font-semibold">Patient *</label>
+      <select class="input" name="patient_id" required>
+        {% for p in patients %}<option value="{{ p.id }}">{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>{% endfor %}
+      </select></div>
+    <div><label class="text-sm font-semibold">Praticien *</label>
+      <select class="input" name="practitioner_id" required>
+        {% for pr in practitioners %}<option value="{{ pr.id }}">{{ pr.user.full_name }} — {{ pr.speciality }}</option>{% endfor %}
+      </select></div>
+    <div><label class="text-sm">Motif</label><input class="input" name="reason" placeholder="ex : contrôle"></div>
+    <div><label class="text-sm">Date souhaitée</label><input class="input" type="date" name="desired_date" value="{{ today.isoformat() }}"></div>
+    <button class="btn-primary" type="submit">Inscrire</button>
+  </form>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">En attente (ordre d'arrivée)</h2>
+  {% if entries %}
+  <table class="data">
+    <thead><tr><th>#</th><th>Inscription</th><th>Patient</th><th>Praticien</th><th>Motif</th><th>Date souhaitée</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ e.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ e.patient.id }}">{{ e.patient.first_name }} {{ e.patient.last_name }}</a></td>
+        <td>{{ e.practitioner.user.full_name }}</td>
+        <td>{{ e.reason or '—' }}</td>
+        <td>{{ e.desired_date.strftime('%d/%m/%Y') if e.desired_date else '—' }}</td>
+        <td>
+          <form method="post" action="/liste-attente/{{ e.id }}/annuler" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Retirer</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Liste d'attente vide.</p>
+  {% endif %}
+</div>
+{% endblock %}

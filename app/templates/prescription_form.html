@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle ordonnance — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2">Nouvelle ordonnance</h1>
+<p class="opacity-70 mb-6">Choisissez le patient, vérifiez le nom de la clinique, puis générez la feuille et imprimez-la directement. Le docteur écrit ensuite les médicaments à la main au stylo sur les lignes vides.</p>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="{{ action_url }}" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div><label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      <option value="">— Choisir —</option>
+      {% for p in patients %}<option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>{% endfor %}
+    </select></div>
+  {% if user.role == 'admin' %}
+  <div><label class="text-sm font-semibold">Praticien prescripteur *</label>
+    <select class="input" name="practitioner_id" required>
+      <option value="">— Choisir —</option>
+      {% for pr in practitioners %}<option value="{{ pr.id }}">{{ pr.user.full_name }} — {{ pr.speciality }}</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <div><label class="text-sm font-semibold">Nom de la clinique *</label>
+    <input class="input" name="clinic_name" value="{{ clinic_name }}" required>
+    <p class="text-xs opacity-70 mt-1">Pré-rempli avec le nom de Réglages. Vous pouvez le changer ici pour cette ordonnance seulement — les autres coordonnées (adresse, téléphone, ville) viennent de Réglages.</p></div>
+  <button class="btn-primary" type="submit">Générer l'ordonnance</button>
+</form>
+{% endblock %}

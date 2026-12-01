@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Médecins — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Médecins</h1>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-3">Praticiens</h2>
+  <table class="data">
+    <thead><tr><th>Nom</th><th>Spécialité</th><th>N° d'ordre</th><th>Téléphone</th><th>Consultations</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for pr in practitioners %}
+      <tr>
+        <td>{{ pr.user.full_name }}</td>
+        <td>{{ pr.speciality }}</td>
+        <td>{{ pr.order_number or '—' }}</td>
+        <td>{{ pr.phone or '—' }}</td>
+        <td>{{ counts.get(pr.id, 0) }}</td>
+        <td>{% if pr.is_active %}<span class="badge-ok">Actif</span>{% else %}<span class="badge-danger">Inactif</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/medecins/{{ pr.id }}/actif" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">{% if pr.is_active %}Désactiver{% else %}Activer{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="opacity-70">Aucun praticien enregistré. Créez un compte médecin dans Admin → Utilisateurs.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Nouveau congé</h2>
+    <form method="post" action="/medecins/conges" class="space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div><label class="text-sm font-semibold">Praticien *</label>
+        <select class="input" name="practitioner_id" required>
+          {% for pr in practitioners %}<option value="{{ pr.id }}">{{ pr.user.full_name }} ({{ pr.speciality }})</option>{% endfor %}
+        </select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-sm font-semibold">Du *</label><input class="input" type="date" name="start_date" required></div>
+        <div><label class="text-sm font-semibold">Au *</label><input class="input" type="date" name="end_date" required></div>
+      </div>
+      <div><label class="text-sm font-semibold">Motif</label><input class="input" name="reason" placeholder="Congés, formation…"></div>
+      <button class="btn-primary" type="submit">Enregistrer le congé</button>
+    </form>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Congés enregistrés</h2>
+    {% if leaves %}
+    <ul class="text-sm space-y-1">
+      {% for l in leaves %}
+      <li>{{ l.practitioner.user.full_name }} — du {{ l.start_date.strftime('%d/%m/%Y') }} au {{ l.end_date.strftime('%d/%m/%Y') }}{% if l.reason %} ({{ l.reason }}){% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucun congé enregistré.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

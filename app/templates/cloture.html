@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Clôture de caisse — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Clôture de caisse — {{ totals.date.strftime('%d/%m/%Y') }}</h1>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-3">Encaissements du jour</h2>
+  {% if totals.by_method %}
+  <table class="data mb-3">
+    <thead><tr><th>Méthode de paiement</th><th>Montant</th></tr></thead>
+    <tbody>
+      {% for method, amount in totals.by_method.items() %}
+      <tr><td>{{ method }}</td><td>{{ amount|fcfa }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70 mb-3">Aucun paiement enregistré aujourd'hui.</p>
+  {% endif %}
+  <p class="font-bold">Total : {{ totals.total|fcfa }} — {{ totals.count }} paiement(s)</p>
+  {% if closing %}
+  <p class="mt-3"><span class="badge-ok">Journée clôturée</span>
+    <a class="btn-secondary ml-2" href="/cloture/{{ closing.id }}/ticket.pdf" target="_blank">Ticket de clôture (PDF)</a></p>
+  {% else %}
+  <form method="post" action="/cloture" class="mt-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn-primary" type="submit">Clôturer la journée</button>
+  </form>
+  {% endif %}
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Historique des clôtures</h2>
+  {% if history %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Total</th><th>Paiements</th><th></th></tr></thead>
+    <tbody>
+      {% for c in history %}
+      <tr>
+        <td>{{ c.closing_date.strftime('%d/%m/%Y') }}</td>
+        <td>{{ c.total|fcfa }}</td>
+        <td>{{ c.payments_count }}</td>
+        <td><a class="btn-ghost" href="/cloture/{{ c.id }}/ticket.pdf" target="_blank">Ticket PDF</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucune clôture enregistrée.</p>
+  {% endif %}
+</div>
+{% endblock %}

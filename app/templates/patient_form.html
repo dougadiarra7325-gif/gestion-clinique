@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier le patient' if edit else 'Nouveau patient' }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">{{ 'Modifier le patient' if edit else 'Nouveau patient' }}</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="{{ action or '/patients' }}" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Prénom *</label><input class="input" name="first_name" value="{{ values.first_name or '' }}" required></div>
+    <div><label class="text-sm font-semibold">Nom *</label><input class="input" name="last_name" value="{{ values.last_name or '' }}" required></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Sexe *</label>
+      <select class="input" name="sex">
+        {% for value, label in sex_choices %}
+        <option value="{{ value }}" {% if (values.sex or 'M') == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label class="text-sm font-semibold">Date de naissance</label><input class="input" type="date" name="birth_date" value="{{ values.birth_date or '' }}"></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Téléphone</label><input class="input" name="phone" value="{{ values.phone or '' }}"></div>
+    <div><label class="text-sm font-semibold">Email</label><input class="input" type="email" name="email" value="{{ values.email or '' }}"></div>
+  </div>
+  <div><label class="text-sm font-semibold">Adresse</label><input class="input" name="address" value="{{ values.address or '' }}"></div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Groupe sanguin</label>
+      <select class="input" name="blood_group">
+        <option value="" {% if not values.blood_group %}selected{% endif %}>—</option>
+        {% for g in ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'] %}
+        <option value="{{ g }}" {% if values.blood_group == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select></div>
+    <div><label class="text-sm font-semibold">Allergies</label><input class="input" name="allergies" value="{{ values.allergies or '' }}"></div>
+  </div>
+  <div><label class="text-sm font-semibold">Antécédents</label><textarea class="input" name="medical_history" rows="3">{{ values.medical_history or '' }}</textarea></div>
+  <button class="btn-primary" type="submit">{{ 'Enregistrer les modifications' if edit else 'Enregistrer le patient' }}</button>
+</form>
+{% endblock %}

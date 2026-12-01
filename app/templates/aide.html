@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Aide — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">Aide</h1>
+<p class="opacity-80 mb-6">Mode d'emploi simple de l'application, tâche par tâche. Cliquez sur une rubrique pour aller directement à la bonne explication.</p>
+
+<nav class="card p-4 mb-6">
+  <strong>Sommaire</strong>
+  <ul class="list-disc ml-5 mt-2 space-y-1">
+    <li><a class="underline" href="#patient">Enregistrer un patient</a></li>
+    <li><a class="underline" href="#rendez-vous">Prendre un rendez-vous</a></li>
+    <li><a class="underline" href="#consultation">Faire une consultation</a></li>
+    <li><a class="underline" href="#ordonnance">Générer et imprimer une ordonnance</a></li>
+    <li><a class="underline" href="#paiement">Enregistrer un paiement</a></li>
+    <li><a class="underline" href="#ticket">Imprimer un ticket de caisse</a></li>
+    <li><a class="underline" href="#pharmacie">Gérer le stock de la pharmacie</a></li>
+    <li><a class="underline" href="#recherche">Retrouver quelque chose (recherche)</a></li>
+    <li><a class="underline" href="#sauvegarde">Faire une sauvegarde et restaurer</a></li>
+    <li><a class="underline" href="#cloture">Faire la clôture de caisse du jour</a></li>
+    <li><a class="underline" href="#planning">Planning du personnel (horaires, tâches, congés)</a></li>
+    <li><a class="underline" href="#compte">Mon compte et mon mot de passe</a></li>
+    <li><a class="underline" href="#comptes-email">Comptes et e-mail</a></li>
+    <li><a class="underline" href="#problemes">En cas de problème</a></li>
+  </ul>
+</nav>
+
+<section id="patient" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Enregistrer un patient</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Dans le menu à gauche, cliquez sur <strong>Patients</strong>.</li>
+    <li>Cliquez sur <strong>Nouveau patient</strong> (ou tapez <strong>N</strong> au clavier, ou cherchez « nouveau patient » dans la barre de recherche en haut).</li>
+    <li>Remplissez le nom, le prénom et le sexe. Le téléphone est très utile pour retrouver le patient ensuite.</li>
+    <li>Si le patient a des allergies ou des maladies connues, notez-les : elles s'afficheront en rouge sur l'ordonnance pour prévenir le médecin.</li>
+    <li>Cliquez sur <strong>Enregistrer</strong>. Le patient reçoit un code automatique (PAT-000001, PAT-000002…). Vous pouvez ensuite ouvrir son dossier en cliquant sur son nom.</li>
+  </ol>
+</section>
+
+<section id="rendez-vous" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Prendre un rendez-vous</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Dans le menu, cliquez sur <strong>Agenda</strong>.</li>
+    <li>Cliquez sur <strong>Nouveau rendez-vous</strong> (ou tapez <strong>R</strong> au clavier).</li>
+    <li>Choisissez le patient, le médecin, la date et l'heure, et le motif si vous le connaissez.</li>
+    <li>Enregistrez. Le rendez-vous apparaît dans l'agenda du jour et dans la salle d'attente.</li>
+    <li>Quand le patient arrive, changez le statut du rendez-vous (confirmé, puis en cours, puis terminé). Un rendez-vous annulé reste visible mais ne bloque plus la journée.</li>
+  </ol>
+</section>
+
+<section id="consultation" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Faire une consultation</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Dans le menu, cliquez sur <strong>Consultations</strong>, puis <strong>Nouvelle consultation</strong>.</li>
+    <li>Choisissez le patient (et le rendez-vous s'il y en a un).</li>
+    <li>Notez le motif (pourquoi le patient est venu), les constantes (tension, température, poids…), l'examen et le diagnostic du médecin.</li>
+    <li>Enregistrez. La consultation est liée au dossier du patient : on la retrouve dans son dossier et dans la recherche.</li>
+    <li>Le paiement de la consultation se fait ensuite dans <strong>Facturation</strong> (voir « Enregistrer un paiement »).</li>
+  </ol>
+</section>
+
+<section id="ordonnance" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Générer et imprimer une ordonnance</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>L'ordonnance se fait dans la partie <strong>Ordonnance</strong> du menu (jamais dans la consultation) : choisissez le patient, puis cliquez sur <strong>Générer l'ordonnance</strong>.</li>
+    <li>Le nom de la clinique est pré-rempli avec celui de Réglages : vous pouvez le changer ici pour cette ordonnance seulement. L'adresse, le téléphone et la ville viennent de Réglages.</li>
+    <li>Sur la page de l'ordonnance, cliquez sur <strong>Imprimer</strong> (ou <strong>PDF</strong>) : elle sort au format A5, taille des ordonnances du Mali, avec des lignes vides.</li>
+    <li>Le docteur écrit les médicaments <strong>à la main au stylo</strong> sur les lignes vides. Le médecin tamponne et signe le papier lui-même.</li>
+    <li>Quand le patient vient chercher ses médicaments, le stock se gère dans la partie <strong>Pharmacie</strong> (entrées et sorties de stock).</li>
+  </ol>
+</section>
+
+<section id="paiement" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Enregistrer un paiement</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Dans le menu, cliquez sur <strong>Facturation</strong> (ou tapez <strong>F</strong> au clavier).</li>
+    <li>Ouvrez la facture du patient, ou créez-en une avec <strong>Nouvelle facture</strong> : choisissez le patient et ajoutez les actes (consultation, pansement…).</li>
+    <li>Si le patient a une assurance (INPS, CNAM…), indiquez-la : la part de l'assurance est calculée, et il ne reste que la part du patient à payer.</li>
+    <li>Cliquez sur <strong>Payer</strong>, entrez le montant reçu et le moyen de paiement (espèces, mobile, carte). Un paiement en plusieurs fois est possible : la facture passe en « partielle », puis en « payée » quand tout est réglé.</li>
+    <li>Une facture payée ne se supprime jamais : si on s'est trompé, on l'annule (un avoir est créé automatiquement).</li>
+  </ol>
+</section>
+
+<section id="ticket" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Imprimer un ticket de caisse</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Sur la page de la facture, à côté de chaque paiement, cliquez sur <strong>Ticket</strong> : le reçu s'ouvre en PDF (format A4).</li>
+    <li>Si la clinique a une petite imprimante de tickets, cliquez sur <strong>Ticket 80 mm</strong> : le même reçu, en format étroit de 80 mm, avec la clinique, la date, les actes, le montant, ce qui est payé et ce qu'il reste à payer.</li>
+    <li>Imprimez et remettez le ticket au patient.</li>
+  </ol>
+</section>
+
+<section id="pharmacie" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Gérer le stock de la pharmacie</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Dans le menu, cliquez sur <strong>Pharmacie</strong> : la liste des médicaments, avec le stock de chacun.</li>
+    <li>Pour ajouter un médicament, cliquez sur <strong>Nouveau médicament</strong> (nom, forme, dosage, prix, seuil d'alerte).</li>
+    <li>Quand une livraison arrive, enregistrez un <strong>mouvement d'entrée</strong> : le stock augmente.</li>
+    <li>Quand le stock d'un médicament passe sous le seuil, il apparaît en alerte. Pour voir tous les médicaments en rupture, tapez « rupture » dans la barre de recherche.</li>
+    <li>La dispensation d'une ordonnance diminue le stock automatiquement.</li>
+  </ol>
+</section>
+
+<section id="recherche" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Retrouver quelque chose (recherche)</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>La barre de recherche est en haut de chaque page, à côté du nom de la clinique. Appuyez sur <strong>Ctrl+K</strong> (ou <strong>/</strong>) pour y aller directement.</li>
+    <li>Tapez un nom de patient, un code (PAT-…), un téléphone, un numéro d'ordonnance (ORD-…) ou de facture (FAC-…) : les résultats apparaissent pendant que vous tapez.</li>
+    <li>Vous pouvez aussi taper un mot comme « consultation », « patient » ou « facture » pour voir tous les éléments de ce type, ou une date comme « aujourd'hui » pour voir ce qui s'est passé ce jour-là.</li>
+    <li>Appuyez sur <strong>Entrée</strong> pour voir tous les résultats sur une page, avec des boutons pour n'afficher qu'un seul type (Patients, Consultations…).</li>
+    <li>Vos dernières recherches s'affichent quand vous cliquez dans la barre vide : un clic suffit pour relancer la recherche.</li>
+  </ol>
+</section>
+
+<section id="sauvegarde" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Faire une sauvegarde et restaurer</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li><strong>Automatique :</strong> à chaque fermeture de l'application, une copie datée est faite dans le dossier <strong>Sauvegardes</strong> sur l'ordinateur (et sur la clé USB si elle est branchée). Rien n'est jamais effacé : toutes les copies sont gardées.</li>
+    <li><strong>Manuelle :</strong> dans <strong>Admin → Sauvegardes</strong>, cliquez sur <strong>Sauvegarder maintenant</strong>. Vous pouvez aussi télécharger une copie et la mettre sur une clé USB.</li>
+    <li><strong>Restaurer :</strong> dans <strong>Admin → Sauvegardes</strong>, choisissez une copie et cliquez sur <strong>Restaurer</strong>. Une copie de sécurité de vos données actuelles est faite d'abord, puis redémarrez l'application.</li>
+    <li><strong>Important :</strong> toutes les données sont dans un seul fichier sur le disque dur de l'ordinateur. Sans copie sur clé USB, tout est perdu si l'ordinateur tombe en panne. Pensez à copier une sauvegarde sur clé USB régulièrement.</li>
+  </ol>
+</section>
+
+<section id="cloture" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Faire la clôture de caisse du jour</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>En fin de journée, allez dans <strong>Clôture de caisse</strong>.</li>
+    <li>Vérifiez les totaux par moyen de paiement (espèces, mobile, carte) et comparez avec l'argent en caisse.</li>
+    <li>Cliquez sur <strong>Clôturer</strong>. Vous pouvez imprimer le ticket de clôture pour le garder.</li>
+  </ol>
+</section>
+
+<section id="planning" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Planning du personnel (horaires, tâches, congés)</h2>
+  <p class="text-sm">Le menu « Planning » montre, semaine par semaine, qui travaille quand : les heures de chaque personne, les jours de repos et les congés. Un employé ne voit que son propre planning.</p>
+  <p class="text-sm mt-2"><strong>Horaires (admin seulement) :</strong> dans le tableau, cliquez sur « Modifier » à côté d'une personne, puis définissez ses jours et ses heures d'arrivée et de départ (ou cochez « Repos »). Pour un médecin, les rendez-vous ne peuvent ensuite être pris que dans ces heures ; sans aucun horaire défini, il reste disponible à toute heure.</p>
+  <p class="text-sm mt-2"><strong>Tâches du jour :</strong> dans « Tâches du jour », créez une tâche pour quelqu'un (ou pour vous-même) pour aujourd'hui ou un jour précis, puis cochez-la quand c'est fait. L'admin voit toutes les tâches et combien sont faites.</p>
+  <p class="text-sm mt-2"><strong>Congés et absences :</strong> dans « Congés et absences », enregistrez un congé ou une absence avec les dates et le motif. Un médecin en congé n'apparaît plus comme disponible pour les rendez-vous sur ces jours-là et apparaît « en congé » sur le tableau. Seul l'admin peut supprimer un congé enregistré.</p>
+</section>
+<section id="compte" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Mon compte et mon mot de passe</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>À la première connexion, l'application vous demande de changer votre mot de passe : choisissez-en un que vous seul connaissez.</li>
+    <li>Ne partagez jamais votre mot de passe, même avec un collègue : chacun a son propre compte, et le journal d'activité enregistre qui a fait quoi.</li>
+    <li>Si vous avez oublié votre mot de passe, demandez à l'administrateur de la clinique de vous en créer un nouveau.</li>
+    <li>Pour vous déconnecter, cliquez sur <strong>Se déconnecter</strong> en bas du menu à gauche.</li>
+  </ol>
+</section>
+
+<section id="comptes-email" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Comptes et e-mail</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Pour vous connecter, tapez votre nom d'utilisateur <strong>ou votre e-mail</strong>, avec votre mot de passe. Les deux marchent.</li>
+    <li>Dans <strong>Mon compte</strong> (menu à gauche), vous voyez votre nom, votre e-mail et votre rôle. Vous pouvez y changer votre e-mail (votre mot de passe actuel est demandé pour confirmer) et votre mot de passe. Chaque modification est enregistrée tout de suite, dès que vous cliquez sur le bouton.</li>
+    <li>L'e-mail est facultatif, mais quand il est renseigné, il doit être unique : deux comptes ne peuvent pas avoir le même e-mail.</li>
+    <li>Seul l'administrateur peut créer un compte : dans <strong>Comptes</strong>, il remplit le nom d'utilisateur, le nom complet, l'e-mail (facultatif), le rôle et un mot de passe temporaire. Le compte est enregistré dès qu'il clique sur « Créer le compte », et le nouvel employé doit changer ce mot de passe à sa première connexion.</li>
+    <li>L'administrateur voit le compte de chacun dans <strong>Comptes</strong> : nom, e-mail, rôle, actif ou désactivé.</li>
+    <li>Quand un employé part, l'administrateur <strong>désactive</strong> son compte : il ne peut plus se connecter, mais il n'est jamais supprimé — son historique reste dans le journal. On peut le réactiver plus tard.</li>
+    <li>Si quelqu'un oublie son mot de passe, l'administrateur lui donne un nouveau mot de passe temporaire dans <strong>Comptes</strong> (bouton « Réinitialiser le mot de passe ») : il le lui dit en personne. L'application ne peut pas envoyer d'e-mail toute seule, car elle marche sans internet.</li>
+  </ol>
+</section>
+
+<section id="problemes" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">En cas de problème</h2>
+  <ul class="list-disc ml-5 space-y-1">
+    <li><strong>Je ne retrouve pas un patient :</strong> vérifiez l'orthographe, essayez avec le téléphone ou le code. La recherche tolère les accents et les petites fautes.</li>
+    <li><strong>Le bouton « Enregistrer » est caché en bas de l'écran :</strong> faites défiler la page vers le bas, ou réduisez le zoom du navigateur (Ctrl + -).</li>
+    <li><strong>L'application ne s'ouvre plus :</strong> fermez-la complètement et rouvrez-la. Si ça ne marche toujours pas, appelez l'administrateur : ne supprimez jamais le dossier <strong>data</strong> ni le dossier <strong>Sauvegardes</strong>.</li>
+    <li><strong>Je me suis trompé dans une facture ou une consultation :</strong> on ne supprime jamais : on archive ou on annule (un avoir est créé pour une facture payée).</li>
+  </ul>
+</section>
+{% endblock %}

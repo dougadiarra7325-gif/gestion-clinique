@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Consentements éclairés — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Consentements éclairés</h1>
+  <a class="btn-primary" href="/consentements/nouveau">Nouveau consentement</a>
+</div>
+<div class="card p-4">
+  {% if consents %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Patient</th><th>Acte</th><th>Signataire</th><th></th></tr></thead>
+    <tbody>
+      {% for c in consents %}
+      <tr>
+        <td>{{ c.signed_at.strftime('%d/%m/%Y') }}</td>
+        <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
+        <td>{{ c.act_type }}</td>
+        <td>{{ c.signer_name }}</td>
+        <td><a class="btn-ghost" href="/consentements/{{ c.id }}/pdf">PDF</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun consentement signé.</p>
+  {% endif %}
+</div>
+{% endblock %}

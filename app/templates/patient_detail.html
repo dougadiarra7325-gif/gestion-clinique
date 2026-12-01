@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Dossier patient — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">{{ patient.first_name }} {{ patient.last_name }} <span class="text-base opacity-60">{{ patient.code }}</span></h1>
+  <div class="flex gap-2 no-print flex-wrap">
+    {% if user and user.role in ('admin', 'reception', 'infirmier') %}<a class="btn-secondary" href="/patients/{{ patient.id }}/modifier">Modifier</a>{% endif %}
+    <a class="btn-secondary" href="/rendez-vous/nouveau?patient_id={{ patient.id }}">Créer RDV</a>
+    <a class="btn-secondary" href="/consultations/nouveau?patient_id={{ patient.id }}">Nouvelle consultation</a>
+    <a class="btn-ghost" href="/factures/nouvelle?patient_id={{ patient.id }}">Nouvelle facture</a>
+    <a class="btn-ghost" href="/patients/{{ patient.id }}/dossier.pdf">Dossier PDF</a>
+    <a class="btn-ghost" href="/certificats/nouveau?patient_id={{ patient.id }}">Certificat</a>
+    <a class="btn-ghost" href="/patients/{{ patient.id }}/carte">Carte patient (QR)</a>
+  </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Informations</h2>
+    <dl class="text-sm space-y-1">
+      <div><dt class="opacity-60">Sexe</dt><dd>{{ patient.sex_label }}</dd></div>
+      <div><dt class="opacity-60">Date de naissance</dt><dd>{{ patient.birth_date or '—' }}</dd></div>
+      <div><dt class="opacity-60">Téléphone</dt><dd>{{ patient.phone or '—' }}</dd></div>
+      <div><dt class="opacity-60">Email</dt><dd>{{ patient.email or '—' }}</dd></div>
+      <div><dt class="opacity-60">Adresse</dt><dd>{{ patient.address or '—' }}</dd></div>
+      <div><dt class="opacity-60">Groupe sanguin</dt><dd class="font-bold" style="color:#DC2626">{{ patient.blood_group or '—' }}</dd></div>
+      <div><dt class="opacity-60">Allergies</dt><dd class="font-bold" style="color:#DC2626">{{ patient.allergies or '—' }}</dd></div>
+      <div><dt class="opacity-60">Antécédents</dt><dd>{{ patient.medical_history or '—' }}</dd></div>
+    </dl>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Consultations</h2>
+    {% if patient.consultations %}
+    <ul class="text-sm space-y-2">
+      {% for c in patient.consultations %}
+      <li><a class="underline" href="/consultations/{{ c.id }}">{{ c.created_at.strftime('%d/%m/%Y') }} — {{ c.motif }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucune consultation.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Ordonnances</h2>
+    {% if patient.prescriptions %}
+    <ul class="text-sm space-y-2">
+      {% for p in patient.prescriptions %}
+      <li><a class="underline" href="/ordonnances/{{ p.id }}">{{ p.number or '' }} — {{ p.created_at.strftime('%d/%m/%Y') }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucune ordonnance.</p>{% endif %}
+  </div>
+</div>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-3">Courbe d'évolution (constantes des consultations)</h2>
+  {% if evolution.weight or evolution.temperature or evolution.bp_systolic %}
+  {% if evolution.weight %}
+  <h3 class="font-semibold text-sm mb-1">Poids (kg)</h3>
+  <div class="flex items-end gap-2 mb-4" style="height:80px">
+    {% for label, value in evolution.weight %}
+    <div class="flex-1 flex flex-col items-center gap-1">
+      <div class="text-xs font-bold">{{ value }}</div>
+      <div class="w-full rounded-t" style="height:{{ (value / 150 * 60)|round(0, 'floor') }}px;background:var(--primary)"></div>
+      <div class="text-xs opacity-60">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if evolution.bp_systolic %}
+  <h3 class="font-semibold text-sm mb-1">Tension (mmHg)</h3>
+  <div class="flex items-end gap-2 mb-4" style="height:80px">
+    {% for label, value in evolution.bp_systolic %}
+    <div class="flex-1 flex flex-col items-center gap-1">
+      <div class="text-xs font-bold">{{ value }}</div>
+      <div class="w-full rounded-t" style="height:{{ (value / 200 * 60)|round(0, 'floor') }}px;background:var(--secondary)"></div>
+      <div class="text-xs opacity-60">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if evolution.temperature %}
+  <h3 class="font-semibold text-sm mb-1">Température (°C)</h3>
+  <div class="flex items-end gap-2 mb-2" style="height:80px">
+    {% for label, value in evolution.temperature %}
+    <div class="flex-1 flex flex-col items-center gap-1">
+      <div class="text-xs font-bold">{{ value }}</div>
+      <div class="w-full rounded-t" style="height:{{ ((value - 35) / 6 * 60)|round(0, 'floor') }}px;background:#F59E0B"></div>
+      <div class="text-xs opacity-60">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% else %}
+  <p class="text-sm opacity-70">Aucune constante enregistrée : les courbes apparaissent après les premières consultations.</p>
+  {% endif %}
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Rendez-vous</h2>
+    {% if patient.appointments %}
+    <ul class="text-sm space-y-1">
+      {% for a in patient.appointments %}
+      <li>{{ a.start_at.strftime('%d/%m/%Y %H:%M') }} — {{ a.status }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucun rendez-vous.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Factures</h2>
+    {% if patient.invoices %}
+    <ul class="text-sm space-y-1">
+      {% for f in patient.invoices %}
+      <li><a class="underline" href="/factures/{{ f.id }}">{{ f.number }} — {{ f.total|fcfa }} ({{ f.status }})</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucune facture.</p>{% endif %}
+  </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Forfaits de soins (abonnements)</h2>
+    {% if subscriptions %}
+    <ul class="text-sm space-y-1">
+      {% for s in subscriptions %}
+      <li>{{ s.package.name }} — {{ s.start_date.strftime('%d/%m/%Y') }} au {{ s.end_date.strftime('%d/%m/%Y') }} — {{ s.consultations_used }} / {{ s.package.consultations_included }} consultations ({{ s.status }})</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucun abonnement.</p>{% endif %}
+    {% if packages %}
+    <form method="post" action="/forfaits/abonnements" class="flex gap-2 items-end mt-3 no-print flex-wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="patient_id" value="{{ patient.id }}">
+      <div><label class="text-sm font-semibold">Forfait</label>
+        <select class="input" name="package_id" required>
+          {% for p in packages %}<option value="{{ p.id }}">{{ p.name }} — {{ p.price|fcfa }} ({{ p.consultations_included }} consultations, {{ p.duration_days }} jours)</option>{% endfor %}
+        </select></div>
+      <div><label class="text-sm">Début</label><input class="input" type="date" name="start_date" required></div>
+      <button class="btn-primary" type="submit">Abonner</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Consentements éclairés signés</h2>
+    {% if patient.consents %}
+    <ul class="text-sm space-y-1">
+      {% for c in patient.consents %}
+      <li>{{ c.signed_at.strftime('%d/%m/%Y') }} — {{ c.act_type }} ({{ c.signer_name }}) — <a class="underline" href="/consentements/{{ c.id }}/pdf">PDF</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucun consentement signé.</p>{% endif %}
+    <a class="btn-ghost mt-3" href="/consentements/nouveau?patient_id={{ patient.id }}">Nouveau consentement</a>
+  </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Carnet de vaccination</h2>
+    {% if patient.vaccinations %}
+    <ul class="text-sm space-y-1">
+      {% for v in patient.vaccinations %}
+      <li>{{ v.vaccine }}{% if v.dose %} ({{ v.dose }}){% endif %} — administré le {{ v.date_given.strftime('%d/%m/%Y') if v.date_given else '—' }}{% if v.next_due %}, rappel le {{ v.next_due.strftime('%d/%m/%Y') }}
+        <form method="post" action="/patients/{{ patient.id }}/vaccinations/{{ v.id }}/fait" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn-ghost" type="submit">Marquer fait</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucun vaccin enregistré.</p>{% endif %}
+    <form method="post" action="/patients/{{ patient.id }}/vaccinations" class="flex gap-2 items-end mt-3 no-print flex-wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div><label class="text-sm font-semibold">Vaccin *</label><input class="input" name="vaccine" required placeholder="ex : BCG, Tétanos…"></div>
+      <div><label class="text-sm">Dose</label><input class="input" name="dose" placeholder="ex : 1re dose"></div>
+      <div><label class="text-sm">Administré le</label><input class="input" type="date" name="date_given"></div>
+      <div><label class="text-sm">Rappel le</label><input class="input" type="date" name="next_due"></div>
+      <button class="btn-primary" type="submit">Ajouter</button>
+    </form>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Analyses de laboratoire</h2>
+    {% if patient.lab_requests %}
+    <ul class="text-sm space-y-1">
+      {% for r in patient.lab_requests %}
+      <li>{{ r.created_at.strftime('%d/%m/%Y') }} — {{ r.test_name }} : {{ r.status }}{% if r.result %} — {{ r.result }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucune analyse demandée.</p>{% endif %}
+    <a class="btn-ghost mt-3" href="/laboratoire/nouvelle?patient_id={{ patient.id }}">Demander une analyse</a>
+  </div>
+</div>
+{% endblock %}

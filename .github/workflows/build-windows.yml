@@ -1,0 +1,70 @@
+# Build de l'installateur Windows (.exe) — Gestion de Clinique
+#
+# Déclenchement :
+#   - manuel, depuis l'onglet Actions de GitHub (workflow_dispatch)
+#   - automatique quand on pousse un tag v* (ex. git tag v1.0.0 && git push origin v1.0.0)
+#
+# Résultat : une Release GitHub avec Gestion-Clinique-vX.Y.Z-windows.zip
+# (le dossier GestionClinique complet : double-clic sur GestionClinique.exe).
+# Le dépôt est privé : seuls les collaborateurs du dépôt voient la Release.
+
+name: Build Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la release (ex. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Construire l'exécutable (PyInstaller, mode onedir)
+        run: pyinstaller gestion-clinique.spec --noconfirm
+
+      - name: Vérifier que l'exécutable existe
+        run: |
+          if (-not (Test-Path dist/GestionClinique/GestionClinique.exe)) {
+            throw "GestionClinique.exe introuvable après le build"
+          }
+          Get-ChildItem dist/GestionClinique | Select-Object Name, Length
+
+      - name: Préparer le zip à livrer
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          Compress-Archive -Path dist/GestionClinique -DestinationPath "Gestion-Clinique-$tag-windows.zip"
+
+      - name: Publier la Release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Gestion de Clinique ${{ inputs.tag || github.ref_name }}
+          body: |
+            Installateur Windows de Gestion de Clinique.
+            Dézipper, puis double-cliquer sur GestionClinique.exe.
+            Première connexion : admin / Admin1234! (mot de passe à changer).
+            Voir INSTALLER.md dans le zip pour les premiers pas.
+          files: Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip

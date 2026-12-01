@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Tableau de bord</h1>
+{% if restore_notice %}
+<div class="card p-4 mb-6 no-print" style="border-color:#0D9488;background:#ECFDF5">
+  <div class="flex items-start justify-between gap-3">
+    <p class="text-sm" style="color:#065F46"><strong>Données restaurées automatiquement</strong> depuis la sauvegarde du {{ restore_notice.date }} ({{ restore_notice.fichier }}). Vérifiez que vos données sont bien là.</p>
+    <form method="post" action="/fermer-avis-restauration">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn-ghost">Fermer</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+  <div class="card p-4">
+    <div class="text-sm opacity-70">Rendez-vous du jour</div>
+    <div class="text-3xl font-bold">{{ agenda|length }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-sm opacity-70">Patients en attente</div>
+    <div class="text-3xl font-bold">{{ waiting|length }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-sm opacity-70">Encaissements du jour</div>
+    <div class="text-3xl font-bold" style="color: var(--secondary)">{{ activity.receipts|fcfa }}</div>
+  </div>
+  <div class="card p-4">
+    <div class="text-sm opacity-70">Consultations du jour</div>
+    <div class="text-3xl font-bold">{{ activity.consultations }}</div>
+  </div>
+</div>
+<div class="flex gap-3 mb-6 no-print">
+  <a class="btn-primary" href="/rendez-vous/nouveau">Créer RDV</a>
+  <a class="btn-secondary" href="/consultations/nouveau">Nouvelle consultation</a>
+  <a class="btn-ghost" href="/patients/nouveau">Nouveau patient</a>
+  <a class="btn-ghost" href="/factures/nouvelle">Nouvelle facture</a>
+</div>
+{% if alerts %}
+<div class="card p-4 mb-6" style="border-color:#F59E0B">
+  <h2 class="font-bold mb-2">Alertes stock</h2>
+  <ul class="text-sm">
+    {% for med in alerts %}
+    <li>{{ med.name }} — reste {{ med.quantity }} (seuil {{ med.alert_threshold }})</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% if expired or vaccines_due or activity.unpaid_total > 0 %}
+<div class="card p-4 mb-6" style="border-color:#DC2626;background:#FEF2F2">
+  <h2 class="font-bold mb-2" style="color:#B91C1C">Alertes — à traiter d'urgence</h2>
+  <ul class="text-sm space-y-1" style="color:#7F1D1D">
+    {% for med in expired %}
+    <li>Médicament périmé : {{ med.name }} (péremption {{ med.expiry_date.strftime('%d/%m/%Y') }})</li>
+    {% endfor %}
+    {% for v in vaccines_due %}
+    <li>Rappel vaccin : {{ v.vaccine }} — {{ v.patient.first_name }} {{ v.patient.last_name }} (rappel le {{ v.next_due.strftime('%d/%m/%Y') }})</li>
+    {% endfor %}
+    {% if activity.unpaid_total > 0 %}
+    <li>Factures impayées — total {{ activity.unpaid_total|fcfa }} <a class="underline" href="/rapports">Voir les rapports</a></li>
+    {% endif %}
+  </ul>
+</div>
+{% endif %}
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-3">Recettes et consultations — 7 derniers jours</h2>
+  <div class="flex items-end gap-2" style="height:120px">
+    {% for d in seven_days %}
+    <div class="flex-1 flex flex-col items-center gap-1">
+      <div class="text-xs font-bold">{{ d.receipts|fcfa }}</div>
+      <div class="w-full rounded-t" style="height:{{ (d.receipts * 70 / max_receipts)|int }}px;background:var(--primary);min-height:2px"></div>
+      <div class="text-xs opacity-70">{{ d.label }}</div>
+      <div class="text-xs opacity-70">{{ d.consultations }} consult.</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Rendez-vous du jour</h2>
+  {% if agenda %}
+  <table class="data">
+    <thead><tr><th>Heure</th><th>Patient</th><th>Praticien</th><th>Motif</th><th>Statut</th></tr></thead>
+    <tbody>
+      {% for a in agenda %}
+      <tr>
+        <td>{{ a.start_at.strftime('%H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ a.patient.id }}">{{ a.patient.first_name }} {{ a.patient.last_name }}</a></td>
+        <td>{{ a.practitioner.user.full_name }}</td>
+        <td>{{ a.reason or '' }}</td>
+        <td>{{ a.status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun rendez-vous aujourd'hui.</p>
+  {% endif %}
+</div>
+{% endblock %}

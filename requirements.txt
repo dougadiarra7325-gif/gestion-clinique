@@ -1,0 +1,16 @@
+# Gestion de Clinique — dépendances (Python 3.11+)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+SQLAlchemy==2.0.36
+alembic==1.14.0
+passlib==1.7.4
+bcrypt==4.0.1
+python-jose[cryptography]==3.3.0
+jinja2==3.1.5
+python-multipart==0.0.20
+reportlab==4.2.5
+openpyxl==3.1.5
+qrcode[pil]==7.4.2
+# Tests
+pytest==8.3.4
+httpx==0.28.1

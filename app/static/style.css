@@ -1,0 +1,53 @@
+/* Gestion de Clinique — identité visuelle médicale.
+   Couleurs modifiables dans Admin > Paramètres (variables CSS). */
+:root {
+  --primary: #087F8C;
+  --secondary: #0D9488;
+  --background: #F8FAFC;
+  --card: #FFFFFF;
+  --text: #1E293B;
+  --border: #E2E8F0;
+}
+html.dark {
+  --primary: #0E7490;
+  --secondary: #0F766E;
+  --background: #0F172A;
+  --card: #1E293B;
+  --text: #F1F5F9;
+  --border: #334155;
+}
+body { background: var(--background); color: var(--text); }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; }
+.btn-primary { background: var(--primary); color: #fff; border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 600; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-secondary { background: var(--secondary); color: #fff; border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 600; }
+.btn-secondary:hover { filter: brightness(1.1); }
+.btn-ghost { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 1rem; }
+.sidebar { background: var(--primary); color: #fff; }
+.sidebar a { display: block; padding: 0.6rem 1rem; border-radius: 0.5rem; }
+.sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,0.18); }
+.badge-ok { background: var(--secondary); color: #fff; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
+.badge-warn { background: #B45309; color: #fff; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
+.badge-danger { background: #B91C1C; color: #fff; border-radius: 9999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
+.input { width: 100%; border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; background: var(--card); color: var(--text); }
+/* Barre de recherche globale : menu déroulant des suggestions. */
+.recherche-dropdown { background: var(--card); border: 1px solid var(--border); border-radius: 0.75rem; box-shadow: 0 8px 24px rgba(0,0,0,0.15); margin-top: 0.25rem; overflow: hidden; }
+.recherche-groupe { padding: 0.4rem 0.75rem 0.2rem; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.65; }
+.recherche-item { display: block; padding: 0.45rem 0.75rem; }
+.recherche-item:hover { background: var(--background); }
+.recherche-label { display: block; font-weight: 600; }
+.recherche-sub { display: block; font-size: 0.8rem; opacity: 0.7; }
+.recherche-tout { display: block; padding: 0.5rem 0.75rem; font-weight: 600; color: var(--primary); border-top: 1px solid var(--border); }
+.recherche-vide { padding: 0.75rem; opacity: 0.75; }
+.recherche-action { display: block; padding: 0.5rem 0.75rem; background: var(--background); }
+.recherche-action:hover { filter: brightness(0.97); }
+.recherche-action-page { border-left: 4px solid var(--primary); }
+.btn-filtre { display: inline-block; padding: 0.3rem 0.8rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: var(--card); color: var(--text); }
+.btn-filtre-actif { background: var(--primary); color: #fff; border-color: var(--primary); }
+table.data { width: 100%; border-collapse: collapse; }
+table.data th, table.data td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); text-align: left; }
+table.data th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.7; }
+@media print {
+  .sidebar, .topbar, .no-print { display: none !important; }
+  body { background: #fff; }
+}

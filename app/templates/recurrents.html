@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Rendez-vous récurrents — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Rendez-vous récurrents</h1>
+<p class="text-sm opacity-70 mb-4">Suivi chronique automatique : tension, diabète, grossesse… Le rendez-vous est recréé à chaque échéance.</p>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Nouveau suivi récurrent</h2>
+  <form method="post" action="/rendez-vous/recurrents" class="space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid grid-cols-2 gap-4">
+      <div><label class="text-sm font-semibold">Patient *</label>
+        <select class="input" name="patient_id" required>
+          {% for p in patients %}<option value="{{ p.id }}">{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>{% endfor %}
+        </select></div>
+      <div><label class="text-sm font-semibold">Praticien *</label>
+        <select class="input" name="practitioner_id" required>
+          {% for pr in practitioners %}<option value="{{ pr.id }}">{{ pr.user.full_name }} ({{ pr.speciality }})</option>{% endfor %}
+        </select></div>
+    </div>
+    <div class="grid grid-cols-3 gap-4">
+      <div><label class="text-sm font-semibold">Motif</label><input class="input" name="reason" placeholder="ex : Contrôle tension"></div>
+      <div><label class="text-sm font-semibold">Tous les (jours) *</label><input class="input" type="number" min="1" name="frequency_days" value="30" required></div>
+      <div><label class="text-sm font-semibold">Prochain RDV *</label><input class="input" type="datetime-local" name="next_at" required></div>
+    </div>
+    <button class="btn-primary" type="submit">Créer le suivi</button>
+  </form>
+</div>
+<div class="card p-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-bold">Suivis en cours</h2>
+    <form method="post" action="/rendez-vous/recurrents/generer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn-secondary" type="submit">Générer les RDV échus</button>
+    </form>
+  </div>
+  <table class="data">
+    <thead><tr><th>Patient</th><th>Praticien</th><th>Motif</th><th>Fréquence</th><th>Prochain</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in items %}
+      <tr>
+        <td><a class="underline" href="/patients/{{ r.patient.id }}">{{ r.patient.first_name }} {{ r.patient.last_name }}</a></td>
+        <td>{{ r.practitioner.user.full_name }}</td>
+        <td>{{ r.reason or '—' }}</td>
+        <td>Tous les {{ r.frequency_days }} jours</td>
+        <td>{{ r.next_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>{% if r.active %}<span class="badge-ok">Actif</span>{% else %}<span class="badge-danger">Arrêté</span>{% endif %}</td>
+        <td>
+          {% if r.active %}
+          <form method="post" action="/rendez-vous/recurrents/{{ r.id }}/desactiver" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Arrêter</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="opacity-70">Aucun suivi récurrent.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

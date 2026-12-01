@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Satisfaction du patient — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Votre avis compte</h1>
+<p class="opacity-70 mb-6">{{ consultation.patient.first_name }} {{ consultation.patient.last_name }} — {{ consultation.motif }} ({{ consultation.created_at.strftime('%d/%m/%Y') }})</p>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/consultations/{{ consultation.id }}/satisfaction" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div>
+    <label class="text-sm font-semibold">Note (1 à 5) *</label>
+    <div class="flex gap-4 mt-2">
+      {% for n in [1, 2, 3, 4, 5] %}
+      <label class="flex items-center gap-1 text-lg"><input type="radio" name="rating" value="{{ n }}" required> {{ n }} ★</label>
+      {% endfor %}
+    </div>
+  </div>
+  <div><label class="text-sm font-semibold">Commentaire (facultatif)</label><textarea class="input" name="comment" rows="3" placeholder="Ce qui vous a plu, ce qui peut s'améliorer…"></textarea></div>
+  <button class="btn-primary" type="submit">Envoyer mon avis</button>
+</form>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Admin — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Administration</h1>
+{% if error %}<p class="card p-4 mb-4" style="color: var(--danger, #DC2626);">{{ error }}</p>{% endif %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Utilisateurs</h2>
+    <table class="data mb-4">
+      <thead><tr><th>Nom</th><th>Utilisateur</th><th>Rôle</th><th>Actif</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr><td>{{ u.full_name }}</td><td>{{ u.username }}</td><td>{{ u.role }}</td><td>{{ 'Oui' if u.is_active else 'Non' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="/admin/utilisateurs" class="space-y-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input class="input" name="username" placeholder="Nom d'utilisateur" required>
+      <input class="input" name="full_name" placeholder="Nom complet" required>
+      <input class="input" name="email" placeholder="Email (facultatif)">
+      <input class="input" type="password" name="password" placeholder="Mot de passe (8 caractères min)" required>
+      <select class="input" name="role">
+        <option value="admin">Admin</option>
+        <option value="medecin">Médecin</option>
+        <option value="infirmier">Infirmier</option>
+        <option value="reception">Réception</option>
+        <option value="caissier">Caissier</option>
+      </select>
+      <button class="btn-primary" type="submit">Créer l'utilisateur</button>
+    </form>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Praticiens</h2>
+    <ul class="text-sm space-y-1 mb-4">
+      {% for pr in practitioners %}
+      <li>{{ pr.user.full_name }} — {{ pr.speciality }}{% if pr.order_number %} (ordre {{ pr.order_number }}){% endif %}</li>
+      {% else %}<li class="opacity-70">Aucun praticien.</li>{% endfor %}
+    </ul>
+    <form method="post" action="/admin/praticiens" class="space-y-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <select class="input" name="user_id" required>
+        {% for u in users %}
+        {% if u.role == 'medecin' %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.username }})</option>{% endif %}
+        {% endfor %}
+      </select>
+      <input class="input" name="speciality" placeholder="Spécialité" required>
+      <input class="input" name="order_number" placeholder="Numéro d'ordre (facultatif)">
+      <button class="btn-primary" type="submit">Créer le praticien</button>
+    </form>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Paramètres &amp; identité visuelle</h2>
+    <form method="post" action="/admin/parametres" class="space-y-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div><label class="text-sm">Nom de la clinique</label><input class="input" name="clinic_name" value="{{ settings.clinic_name }}"></div>
+      <div><label class="text-sm">Téléphone</label><input class="input" name="clinic_phone" value="{{ settings.clinic_phone }}"></div>
+      <div><label class="text-sm">Adresse</label><input class="input" name="clinic_address" value="{{ settings.clinic_address }}"></div>
+      <div><label class="text-sm">Ville</label><input class="input" name="clinic_city" value="{{ settings.clinic_city }}"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-sm">Bleu médical</label><input class="input" type="color" name="theme_primary" value="{{ settings.theme_primary }}"></div>
+        <div><label class="text-sm">Vert santé</label><input class="input" type="color" name="theme_secondary" value="{{ settings.theme_secondary }}"></div>
+        <div><label class="text-sm">Fond clair</label><input class="input" type="color" name="theme_background" value="{{ settings.theme_background }}"></div>
+        <div><label class="text-sm">Texte</label><input class="input" type="color" name="theme_text" value="{{ settings.theme_text }}"></div>
+      </div>
+      <button class="btn-primary" type="submit">Enregistrer les paramètres</button>
+    </form>
+    <h3 class="font-bold mt-4 mb-2">Logo de la clinique</h3>
+    {% if settings.clinic_logo %}
+    <p class="text-sm mb-2"><img src="/logo" alt="Logo de la clinique" class="inline-block" style="max-height:64px;max-width:200px"></p>
+    <p class="text-sm opacity-70 mb-2">Logo actuel : {{ settings.clinic_logo }} — il apparaît en haut de l'ordonnance, de la facture, des certificats, du ticket et du dossier patient.</p>
+    {% else %}
+    <p class="text-sm opacity-70 mb-2">Aucun logo : l'en-tête des documents affiche le nom de la clinique en texte.</p>
+    {% endif %}
+    <form method="post" action="/admin/logo" enctype="multipart/form-data" class="flex gap-2 items-end">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="flex-1"><label class="text-sm">Logo (PNG ou JPG, 2 Mo max) *</label><input class="input" type="file" name="logo" accept=".png,.jpg,.jpeg" required></div>
+      <button class="btn-secondary" type="submit">Téléverser le logo</button>
+    </form>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Sauvegarde &amp; restauration</h2>
+    <form method="post" action="/admin/sauvegarder" class="mb-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn-secondary" type="submit">Sauvegarder maintenant</button>
+    </form>
+    <p class="text-sm opacity-70 mb-2">Sauvegarde automatique quotidienne à 02:00. Fichiers dans ./backups/.</p>
+    <ul class="text-sm space-y-1 mb-4">
+      {% for b in backups %}<li>{{ b.name }} — <a class="underline" href="/admin/sauvegardes/{{ b.name }}/telecharger">Télécharger</a></li>{% else %}<li class="opacity-70">Aucune sauvegarde.</li>{% endfor %}
+    </ul>
+    <h3 class="font-bold mb-2">Sauvegarde sur clé USB</h3>
+    <form method="post" action="/admin/sauvegarde-usb" class="flex gap-2 items-end mb-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="flex-1"><label class="text-sm">Dossier de la clé USB *</label><input class="input" name="destination" required placeholder="ex : E:\ ou /media/usb"></div>
+      <button class="btn-primary" type="submit">Copier sur la clé USB</button>
+    </form>
+    <p class="text-sm opacity-70 mb-4">Branchez la clé, tapez son dossier (lettre sous Windows, /media/… sous Linux), puis copiez. Vous pouvez aussi télécharger la sauvegarde ci-dessus et l'enregistrer sur la clé depuis le navigateur.</p>
+    <h3 class="font-bold mb-2">Restaurer depuis une clé USB</h3>
+    <form method="post" action="/admin/restaurer" enctype="multipart/form-data" class="flex gap-2 items-end">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="flex-1"><label class="text-sm">Archive .zip de la clé USB *</label><input class="input" type="file" name="archive" accept=".zip" required></div>
+      <button class="btn-secondary" type="submit">Restaurer</button>
+    </form>
+    <p class="text-sm opacity-70 mt-2">L'archive est vérifiée avant restauration (un seul fichier .sqlite). Une copie de sécurité de vos données actuelles est faite d'abord. Redémarrez l'application après la restauration.</p>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Sauvegardes automatiques</h2>
+    <p class="text-sm mb-2">À chaque fermeture de l'application, une copie de toutes les données est enregistrée. Rien n'est jamais effacé automatiquement : toutes les copies sont gardées.</p>
+    <p class="text-sm mb-2">Dossier sur l'ordinateur : {{ auto_dir }}</p>
+    {% if auto_status.last_at %}
+    <p class="text-sm mb-2">Dernière sauvegarde automatique : {{ auto_status.last_at_display }} ({{ auto_status.last_file }}) — Ordinateur : OK — Clé USB : {{ auto_status.last_usb_display }}</p>
+    {% else %}
+    <p class="text-sm opacity-70 mb-2">Aucune sauvegarde automatique pour l'instant (elle se déclenche à la fermeture de l'application).</p>
+    {% endif %}
+    <form method="post" action="/admin/sauvegarde-auto" class="space-y-2 mb-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="text-sm flex gap-2 items-center"><input type="checkbox" name="auto_backup_enabled" value="1" {% if auto_status.enabled %}checked{% endif %}> Sauvegarde automatique à la fermeture</label>
+      <div><label class="text-sm">Dossier de la clé USB (vide = détection automatique de la clé branchée)</label><input class="input" name="usb_backup_dir" value="{{ auto_status.usb_dir }}" placeholder="ex : E:\ ou /media/usb"></div>
+      <button class="btn-primary" type="submit">Enregistrer</button>
+    </form>
+    <ul class="text-sm space-y-1">
+      {% for b in auto_backups %}<li>{{ b.name }} — {{ b.date }} — {{ b.size }} — <a class="underline" href="/admin/sauvegardes/{{ b.name }}/telecharger">Télécharger</a> — <form method="post" action="/admin/sauvegardes/{{ b.name }}/restaurer" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="underline" type="submit">Restaurer</button></form></li>{% else %}<li class="opacity-70">Aucune sauvegarde automatique.</li>{% endfor %}
+    </ul>
+    <p class="text-sm opacity-70 mt-2">La restauration fait d'abord une copie de sécurité de vos données actuelles. Redémarrez l'application après la restauration.</p>
+  </div>
+</div>
+<div class="card p-4 mt-4">
+  <h2 class="font-bold mb-2">Journal d'audit (100 dernières actions)</h2>
+  <p class="text-sm mb-2"><a class="underline font-semibold" href="/admin/journal">Voir tout le journal →</a> <span class="opacity-70">(tout l'historique, jamais effacé)</span></p>
+  <table class="data">
+    <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>Détails</th></tr></thead>
+    <tbody>
+      {% for a in audit %}
+      <tr><td>{{ a.created_at.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ a.user_id or '—' }}</td><td>{{ a.action }}</td><td>{{ a.entity_type }} {{ a.entity_id or '' }}</td><td>{{ a.details or '' }}</td></tr>
+      {% else %}
+      <tr><td colspan="5" class="opacity-70">Aucune action journalisée.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

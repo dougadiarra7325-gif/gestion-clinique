@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Calendrier mensuel — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Calendrier — {{ "%02d"|format(month) }}/{{ year }}</h1>
+  <div class="flex gap-2">
+    <a class="btn-ghost" href="/agenda/mois?annee={{ prev_year }}&mois={{ prev_month }}">← Mois précédent</a>
+    <a class="btn-ghost" href="/agenda/mois?annee={{ next_year }}&mois={{ next_month }}">Mois suivant →</a>
+  </div>
+</div>
+<div class="card p-4">
+  <div class="grid grid-cols-7 gap-1 text-center text-sm font-bold mb-2">
+    <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+  </div>
+  {% for week in weeks %}
+  <div class="grid grid-cols-7 gap-1 mb-1">
+    {% for day in week %}
+    <div class="p-2 rounded min-h-24 border" style="border-color: var(--border); background: var(--card)">
+      {% if day != 0 %}
+      <div class="text-sm font-bold">{{ day }}</div>
+      {% for a in by_day.get(day, []) %}
+      <div class="text-xs rounded px-1 py-0.5 mt-1" style="background: var(--primary); color: #fff" title="{{ a.practitioner.user.full_name }} — {{ a.reason or '' }}">
+        {{ a.start_at.strftime('%H:%M') }} {{ a.patient.first_name }} {{ a.patient.last_name }}
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<div class="card p-4 mt-4">
+  <h2 class="font-bold mb-2">Légende — praticiens</h2>
+  <ul class="text-sm space-y-1">
+    {% for pr in practitioners %}<li>{{ pr.user.full_name }} — {{ pr.speciality }}</li>{% endfor %}
+  </ul>
+  <p class="text-xs opacity-70 mt-2">Les RDV sont colorés par praticien dans la liste du jour ; dans le calendrier, chaque RDV affiche l'heure et le patient.</p>
+</div>
+{% endblock %}

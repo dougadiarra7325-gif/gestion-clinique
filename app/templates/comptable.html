@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Journal comptable — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Journal comptable — {{ journal.month }}/{{ journal.year }}</h1>
+<form method="get" action="/rapports/comptable" class="flex gap-3 mb-4 no-print">
+  <input class="input" type="number" name="mois" min="1" max="12" value="{{ journal.month }}" style="width:100px">
+  <input class="input" type="number" name="annee" value="{{ journal.year }}" style="width:120px">
+  <button class="btn-ghost" type="submit">Afficher</button>
+  <a class="btn-secondary" href="/rapports/comptable.xlsx?annee={{ journal.year }}&mois={{ journal.month }}">Export Excel</a>
+  <a class="btn-secondary" href="/rapports/comptable.csv?annee={{ journal.year }}&mois={{ journal.month }}">Export CSV</a>
+</form>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">Total recettes</div><div class="text-3xl font-bold" style="color:var(--secondary)">{{ journal.receipts|fcfa }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Total dépenses</div><div class="text-3xl font-bold" style="color:#DC2626">{{ journal.charges|fcfa }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Solde</div><div class="text-3xl font-bold">{{ journal.balance|fcfa }}</div></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Recettes par méthode de paiement ({{ journal.payments_count }} paiement(s))</h2>
+    {% if journal.receipts_by_method %}
+    <ul class="text-sm space-y-1">{% for method, amount in journal.receipts_by_method.items() %}<li>{{ method }} : <strong>{{ amount|fcfa }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune recette ce mois-ci.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Dépenses par catégorie</h2>
+    {% if journal.expenses_by_category %}
+    <ul class="text-sm space-y-1">{% for category, amount in journal.expenses_by_category.items() %}<li>{{ category }} : <strong>{{ amount|fcfa }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune dépense ce mois-ci.</p>{% endif %}
+  </div>
+</div>
+{% if journal.expenses %}
+<div class="card p-4 mt-4">
+  <h2 class="font-bold mb-2">Détail des dépenses</h2>
+  <table class="data">
+    <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Montant</th></tr></thead>
+    <tbody>
+      {% for e in journal.expenses %}
+      <tr><td>{{ e.date.strftime('%d/%m/%Y') }}</td><td>{{ e.label }}</td><td>{{ e.category or '—' }}</td><td>{{ e.amount|fcfa }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

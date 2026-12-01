@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="30">
+<title>Salle d'attente — Écran</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --primary: {{ theme.theme_primary }};
+    --secondary: {{ theme.theme_secondary }};
+    --background: {{ theme.theme_background }};
+    --card: {{ theme.theme_card }};
+    --text: {{ theme.theme_text }};
+    --border: {{ theme.theme_border }};
+  }
+  body { background: var(--background); color: var(--text); }
+</style>
+</head>
+<body class="min-h-screen p-8">
+<div class="max-w-4xl mx-auto">
+  <h1 class="text-4xl font-bold mb-2">{{ theme.clinic_name }}</h1>
+  <p class="text-xl opacity-70 mb-8">Salle d'attente — actualisé toutes les 30 secondes</p>
+  {% if current %}
+  <div class="p-10 mb-8 rounded-2xl text-center" style="background:var(--primary);color:#fff">
+    <div class="text-2xl opacity-90">En cours de passage</div>
+    <div class="text-6xl font-bold my-4">{{ current.patient.first_name }} {{ current.patient.last_name }}</div>
+    <div class="text-2xl opacity-90">{{ current.practitioner.user.full_name }}</div>
+  </div>
+  {% endif %}
+  <div class="rounded-2xl p-6" style="background:var(--card);border:1px solid var(--border)">
+    <h2 class="text-3xl font-bold mb-4">Ordre de passage</h2>
+    {% if waiting %}
+    <ol class="space-y-3">
+      {% for a in waiting %}
+      {% if a.status != 'en_cours' %}
+      <li class="flex items-center gap-4 text-3xl">
+        <span class="font-bold" style="color:var(--primary)">{{ loop.index }}.</span>
+        <span class="font-bold">{{ a.patient.first_name }} {{ a.patient.last_name }}</span>
+        {% if a.is_urgent %}<span class="text-xl px-3 py-1 rounded" style="background:#DC2626;color:#fff">URGENT</span>{% endif %}
+        <span class="opacity-70 text-2xl">{{ a.start_at.strftime('%H:%M') }}</span>
+      </li>
+      {% endif %}
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="text-2xl opacity-70">Salle d'attente vide.</p>
+    {% endif %}
+  </div>
+  <p class="mt-6 text-center opacity-60"><a class="underline" href="/salle-attente">Retour à la salle d'attente</a></p>
+</div>
+</body>
+</html>

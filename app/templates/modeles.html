@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Modèles d'ordonnances — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Modèles d'ordonnances favorites</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Nouveau modèle</h2>
+  <form method="post" action="/ordonnances/modeles" class="space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid grid-cols-2 gap-4">
+      <div><label class="text-sm font-semibold">Nom du modèle *</label><input class="input" name="name" required placeholder="ex : Paludisme simple"></div>
+      {% if not own_id %}
+      <div><label class="text-sm font-semibold">Praticien *</label>
+        <select class="input" name="practitioner_id" required>
+          {% for pr in practitioners %}<option value="{{ pr.id }}">{{ pr.user.full_name }} ({{ pr.speciality }})</option>{% endfor %}
+        </select></div>
+      {% endif %}
+    </div>
+    <div id="lines">
+      <div class="grid grid-cols-12 gap-2 mb-2 items-end">
+        <div class="col-span-4"><label class="text-sm font-semibold">Médicament *</label><input class="input" name="label" required placeholder="Nom du médicament"></div>
+        <div class="col-span-2"><label class="text-sm">Posologie</label><input class="input" name="posology" placeholder="ex : 1 cp x 3/j"></div>
+        <div class="col-span-2"><label class="text-sm">Durée</label><input class="input" name="duration" placeholder="ex : 7 jours"></div>
+        <div class="col-span-4"><label class="text-sm">Instructions</label><input class="input" name="instructions"></div>
+      </div>
+    </div>
+    <button type="button" class="btn-ghost" onclick="addLine()">+ Ajouter une ligne</button>
+    <button class="btn-primary" type="submit">Enregistrer le modèle</button>
+  </form>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Mes modèles</h2>
+  {% if templates %}
+  <table class="data">
+    <thead><tr><th>Nom</th><th>Praticien</th><th>Lignes</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for t in templates %}
+      <tr>
+        <td>{{ t.name }}</td>
+        <td>{{ t.practitioner.user.full_name }}</td>
+        <td>{% for line in t.lines %}{{ line.label }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+        <td>
+          <form method="post" action="/ordonnances/modeles/{{ t.id }}/supprimer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Supprimer</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm opacity-70">Aucun modèle enregistré.</p>{% endif %}
+</div>
+<script>
+function addLine() {
+  const first = document.querySelector('#lines > div');
+  const clone = first.cloneNode(true);
+  clone.querySelectorAll('input').forEach(el => el.value = '');
+  document.getElementById('lines').appendChild(clone);
+}
+</script>
+{% endblock %}

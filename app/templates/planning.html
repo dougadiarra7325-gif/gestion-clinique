@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Planning — Gestion de Clinique{% endblock %}
+{% block content %}
+{% set roles = {'admin': 'Administrateur', 'medecin': 'Médecin', 'infirmier': 'Infirmier', 'reception': 'Réception / Secrétaire', 'caissier': 'Caissier'} %}
+<h1 class="text-2xl font-bold mb-2">Planning du personnel</h1>
+<p class="text-sm opacity-70 mb-4">Qui travaille quand, cette semaine. Un médecin en congé n'apparaît plus comme disponible pour les rendez-vous.</p>
+<div class="flex flex-wrap items-center gap-3 mb-4">
+  <a class="btn-ghost" href="/planning?semaine={{ prev_week.isoformat() }}">← Semaine précédente</a>
+  <span class="font-semibold">Semaine du {{ monday.strftime('%d/%m/%Y') }}</span>
+  <a class="btn-ghost" href="/planning?semaine={{ next_week.isoformat() }}">Semaine suivante →</a>
+  <a class="btn-ghost" href="/planning">Cette semaine</a>
+  <span class="flex-1"></span>
+  <a class="btn-primary" href="/planning/taches">Tâches du jour</a>
+  <a class="btn-primary" href="/planning/conges">Congés et absences</a>
+</div>
+<div class="card p-4 overflow-x-auto">
+  <table class="data">
+    <thead><tr><th>Personne</th><th>Rôle</th>
+      {% for d in days %}<th>{{ ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][d.weekday()] }} {{ d.strftime('%d/%m') }}</th>{% endfor %}
+      {% if is_admin %}<th>Horaires</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for row in board %}
+      <tr>
+        <td class="font-semibold">{{ row.personne.full_name }}</td>
+        <td>{{ roles.get(row.personne.role, row.personne.role) }}</td>
+        {% for cell in row.cellules %}
+        <td>
+          {% if cell.classe == 'conge' %}<span class="badge-danger">Congé</span>
+          {% elif cell.classe == 'repos' %}<span class="opacity-60">Repos</span>
+          {% elif cell.classe == 'vide' %}<span class="opacity-50">—</span>
+          {% else %}{{ cell.texte }}{% endif %}
+        </td>
+        {% endfor %}
+        {% if is_admin %}<td><a class="btn-ghost" href="/planning/horaires/{{ row.personne.id }}">Modifier</a></td>{% endif %}
+      </tr>
+      {% else %}
+      <tr><td colspan="10" class="opacity-70">Aucun membre du personnel actif.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not is_admin %}
+<p class="text-sm opacity-70 mt-3">Vous voyez votre propre planning. Pour modifier vos horaires, demandez à l'administrateur.</p>
+{% else %}
+<p class="text-sm opacity-70 mt-3">Cliquez sur « Modifier » pour changer les horaires d'une personne (jours, heures d'arrivée et de départ, jours de repos).</p>
+{% endif %}
+{% endblock %}

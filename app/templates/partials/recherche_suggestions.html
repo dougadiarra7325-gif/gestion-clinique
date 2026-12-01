@@ -1,0 +1,24 @@
+{% if action %}
+<div class="recherche-dropdown">
+  <a href="{{ action.url }}" class="recherche-action">
+    <span class="recherche-label">＋ {{ action.label }}</span>
+    <span class="recherche-sub">{{ action.sub }}</span>
+  </a>
+</div>
+{% endif %}
+{% if q and groups %}
+<div class="recherche-dropdown">
+  {% for group in groups %}
+  <div class="recherche-groupe">{{ group.title }}</div>
+  {% for item in group["items"] %}
+  <a href="{{ item.url }}" class="recherche-item">
+    <span class="recherche-label">{{ item.label }}</span>
+    <span class="recherche-sub">{{ item.sub }}</span>
+  </a>
+  {% endfor %}
+  {% endfor %}
+  <a href="{{ lien_tout }}" class="recherche-tout">Voir tous les résultats ({{ total }}) →</a>
+</div>
+{% elif q and not action %}
+<div class="recherche-dropdown"><div class="recherche-vide">Aucun résultat pour « {{ q }} ».</div></div>
+{% endif %}

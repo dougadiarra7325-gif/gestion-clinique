@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Consultations — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Consultations</h1>
+  <a class="btn-primary" href="/consultations/nouveau">Nouvelle consultation</a>
+</div>
+<div class="card p-4">
+  {% if items %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Patient</th><th>Motif</th><th>Diagnostic</th><th></th></tr></thead>
+    <tbody>
+      {% for c in items %}
+      <tr>
+        <td>{{ c.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
+        <td>{{ c.motif }}</td>
+        <td>{{ c.diagnosis or '' }}</td>
+        <td><a class="underline" href="/consultations/{{ c.id }}">Ouvrir</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucune consultation.</p>
+  {% endif %}
+</div>
+{% endblock %}

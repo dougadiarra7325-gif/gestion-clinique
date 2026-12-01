@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# Tests
+.pytest_cache/
+
+# Données locales — JAMAIS versionnées.
+# La base réelle contient les données des patients, les documents et le
+# secret JWT : rien de tout ça ne doit partir dans le dépôt GitHub.
+data/
+backups/
+Sauvegardes/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Build PyInstaller (le .spec, lui, DOIT être versionné : c'est la recette)
+dist/
+build/

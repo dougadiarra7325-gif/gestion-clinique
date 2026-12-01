@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Consultation — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2">{{ consultation.motif }}</h1>
+<p class="opacity-70 mb-4">{{ consultation.patient.first_name }} {{ consultation.patient.last_name }} ({{ consultation.patient.code }}) — {{ consultation.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+{% if consultation.covered_by_package %}
+<div class="mb-4 p-3 rounded font-bold" style="background:#ECFDF5;color:#065F46">Couverte par forfait — cette consultation est prise en charge par l'abonnement du patient.</div>
+{% endif %}
+<div class="flex gap-2 mb-6 no-print">
+  <a class="btn-secondary" href="/certificats/nouveau?patient_id={{ consultation.patient.id }}&consultation_id={{ consultation.id }}">Certificat médical</a>
+  <a class="btn-ghost" href="/consentements/nouveau?patient_id={{ consultation.patient.id }}&consultation_id={{ consultation.id }}">Consentement éclairé</a>
+  <a class="btn-ghost" href="/consultations/{{ consultation.id }}/satisfaction">Fiche de satisfaction</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Détails</h2>
+    <dl class="text-sm space-y-1">
+      <div><dt class="opacity-60">Observations</dt><dd>{{ consultation.observations or '—' }}</dd></div>
+      <div><dt class="opacity-60">Diagnostic</dt><dd>{{ consultation.diagnosis or '—' }}</dd></div>
+    </dl>
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Constantes</h2>
+    <dl class="text-sm space-y-1">
+      <div><dt class="opacity-60">Tension</dt><dd>{{ consultation.bp_systolic or '—' }} / {{ consultation.bp_diastolic or '—' }} mmHg</dd></div>
+      <div><dt class="opacity-60">Température</dt><dd>{{ consultation.temperature or '—' }} °C</dd></div>
+      <div><dt class="opacity-60">Pouls</dt><dd>{{ consultation.pulse or '—' }} bpm</dd></div>
+      <div><dt class="opacity-60">SpO2</dt><dd>{{ consultation.spo2 or '—' }} %</dd></div>
+      <div><dt class="opacity-60">Poids / Taille</dt><dd>{{ consultation.weight or '—' }} kg / {{ consultation.height or '—' }} cm</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="card p-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-bold">Ordonnance</h2>
+  </div>
+  {% if allergy_warnings %}
+  <div class="mb-4 p-3 rounded font-bold" style="background:#FEE2E2;color:#B91C1C">
+    ⚠ ALERTE ALLERGIE :
+    {% for w in allergy_warnings %}{{ w.medication }} correspond à l'allergie « {{ w.allergy }} » du patient. {% endfor %}
+    Vérifiez avant de dispenser.
+  </div>
+  {% endif %}
+  {% if interaction_warnings %}
+  <div class="mb-4 p-3 rounded font-bold" style="background:#FEE2E2;color:#B91C1C">
+    ⚠ INTERACTION MÉDICAMENTEUSE :
+    {% for w in interaction_warnings %}{{ w.medication_a }} + {{ w.medication_b }} — {{ w.message }} {% endfor %}
+    Vérifiez avant de dispenser.
+  </div>
+  {% endif %}
+  {% if consultation.prescription %}
+  {% set presc = consultation.prescription %}
+  <p class="text-sm mb-2">Statut : <span class="badge-ok">{{ presc.status }}</span></p>
+  <ul class="text-sm space-y-1 mb-4">
+    {% for line in presc.lines %}
+    <li>{{ line.label }}{% if line.posology %} — {{ line.posology }}{% endif %}{% if line.duration %} ({{ line.duration }}){% endif %}</li>
+    {% endfor %}
+  </ul>
+  <div class="flex gap-2 no-print">
+    <a class="btn-ghost" href="/ordonnances/{{ presc.id }}">Voir l'ordonnance</a>
+    <a class="btn-ghost" href="/ordonnances/{{ presc.id }}/pdf" target="_blank">Exporter PDF</a>
+  </div>
+  {% else %}
+  <p class="text-sm opacity-70">Aucune ordonnance pour cette consultation.</p>
+  {% endif %}
+</div>
+{% endblock %}

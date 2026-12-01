@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Ordonnances — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Ordonnances</h1>
+  {% if user and user.role in ('admin', 'medecin') %}
+  <a class="btn-primary" href="/ordonnances/nouvelle">Nouvelle ordonnance</a>
+  {% endif %}
+</div>
+{% if prescriptions %}
+<table class="table w-full text-sm">
+  <thead><tr><th class="text-left">Numéro</th><th class="text-left">Patient</th><th class="text-left">Date</th><th class="text-left">Docteur</th><th></th></tr></thead>
+  <tbody>
+    {% for p in prescriptions %}
+    <tr>
+      <td class="font-semibold">{{ p.number or '' }}</td>
+      <td>{{ p.patient.first_name }} {{ p.patient.last_name }} ({{ p.patient.code }})</td>
+      <td>{{ p.created_at.strftime('%d/%m/%Y') }}</td>
+      <td>{{ doctors.get(p.practitioner_id, '—') }}</td>
+      <td class="text-right"><a class="underline" href="/ordonnances/{{ p.id }}">Voir</a> · <a class="underline" href="/ordonnances/{{ p.id }}/pdf" target="_blank">PDF</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="opacity-70">Aucune ordonnance pour le moment.</p>
+{% endif %}
+{% endblock %}

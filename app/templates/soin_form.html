@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Nouveau soin infirmier — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouveau soin infirmier</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/soins" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div>
+    <label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      {% for p in patients %}
+      <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="text-sm font-semibold">Type de soin *</label>
+    <select class="input" name="care_type" required>
+      <option value="pansement">Pansement</option>
+      <option value="injection">Injection</option>
+      <option value="perfusion">Perfusion</option>
+      <option value="autre">Autre soin</option>
+    </select>
+  </div>
+  <div><label class="text-sm font-semibold">Date prévue *</label><input class="input" type="date" name="scheduled_date" value="{{ today.isoformat() }}" required></div>
+  <div><label class="text-sm font-semibold">Infirmier</label><input class="input" name="nurse" placeholder="Nom de l'infirmier"></div>
+  <div><label class="text-sm">Notes</label><textarea class="input" name="notes" rows="2"></textarea></div>
+  <button class="btn-primary" type="submit">Enregistrer le soin</button>
+</form>
+{% endblock %}

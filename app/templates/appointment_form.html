@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Nouveau rendez-vous — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouveau rendez-vous</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/rendez-vous" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div>
+    <label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      {% for p in patients %}
+      <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="text-sm font-semibold">Praticien *</label>
+    <select class="input" name="practitioner_id" required>
+      {% for pr in practitioners %}
+      <option value="{{ pr.id }}">{{ pr.user.full_name }} — {{ pr.speciality }}{% if horaires and horaires.get(pr.id) %} ({{ horaires.get(pr.id) }}){% endif %}</option>
+      {% endfor %}
+    </select>
+    <p class="text-xs opacity-70 mt-1">Les heures entre parenthèses sont celles du Planning ; un rendez-vous hors de ces heures (ou pendant un congé) est refusé.</p>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Début *</label><input class="input" type="datetime-local" name="start_at" required></div>
+    <div><label class="text-sm font-semibold">Fin *</label><input class="input" type="datetime-local" name="end_at" required></div>
+  </div>
+  <div><label class="text-sm font-semibold">Motif</label><input class="input" name="reason"></div>
+  <div><label class="text-sm font-semibold">Notes</label><textarea class="input" name="notes" rows="2"></textarea></div>
+  <div class="card p-4 space-y-3" style="border-style:dashed">
+    <label class="flex items-center gap-2 font-semibold text-sm">
+      <input type="checkbox" name="is_home_visit" onchange="document.getElementById('home-fields').style.display = this.checked ? 'block' : 'none'">
+      Visite à domicile
+    </label>
+    <div id="home-fields" style="display:none" class="space-y-3">
+      <div><label class="text-sm font-semibold">Adresse de la visite *</label><input class="input" name="home_address" placeholder="ex : Hamdallaye ACI 2000, rue 123, porte 45"></div>
+      <div><label class="text-sm font-semibold">Frais de déplacement (FCFA)</label><input class="input" type="number" min="0" name="travel_fee" value="0"></div>
+    </div>
+  </div>
+  <button class="btn-primary" type="submit">Enregistrer le rendez-vous</button>
+</form>
+{% endblock %}

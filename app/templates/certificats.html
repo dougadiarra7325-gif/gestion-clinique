@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Certificats médicaux — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Certificats médicaux</h1>
+  <a class="btn-primary" href="/certificats/nouveau">Nouveau certificat</a>
+</div>
+<div class="card p-4">
+  {% if certificates %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Patient</th><th>Type</th><th>Jours</th><th></th></tr></thead>
+    <tbody>
+      {% for c in certificates %}
+      <tr>
+        <td>{{ c.created_at.strftime('%d/%m/%Y') }}</td>
+        <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
+        <td>{% if c.cert_type == 'aptitude' %}Certificat d'aptitude{% elif c.cert_type == 'arret_travail' %}Arrêt de travail{% else %}Certificat médical{% endif %}</td>
+        <td>{{ c.days or '—' }}</td>
+        <td><a class="btn-ghost" href="/certificats/{{ c.id }}/pdf">PDF</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun certificat délivré.</p>
+  {% endif %}
+</div>
+{% endblock %}

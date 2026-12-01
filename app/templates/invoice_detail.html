@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Facture {{ invoice.number }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Facture {{ invoice.number }}</h1>
+  <div class="flex gap-2 no-print">
+    <a class="btn-ghost" href="/factures/{{ invoice.id }}/pdf" target="_blank">Exporter PDF</a>
+    {% if invoice.status != 'annulee' %}
+    <form method="post" action="/factures/{{ invoice.id }}/annuler">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn-ghost" type="submit" onclick="return confirm('Annuler cette facture ? Si elle est payée, un avoir sera créé.')">Annuler</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">Patient</div><div class="font-bold">{{ invoice.patient.first_name }} {{ invoice.patient.last_name }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Total</div><div class="text-2xl font-bold">{{ invoice.total|fcfa }}</div>{% if invoice.insurance_name %}<div class="text-sm mt-1">Assurance {{ invoice.insurance_name }} : {{ invoice.insurance_amount|fcfa }} — Part patient : {{ (invoice.total - invoice.insurance_amount)|fcfa }}</div>{% endif %}</div>
+  <div class="card p-4"><div class="text-sm opacity-70">Statut</div><div class="font-bold">{{ invoice.status }} — payé {{ paid|fcfa }}, reste {{ remaining|fcfa }}</div></div>
+</div>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Lignes</h2>
+  <table class="data">
+    <thead><tr><th>Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr></thead>
+    <tbody>
+      {% for line in invoice.lines %}
+      <tr><td>{{ line.description }}</td><td>{{ line.quantity }}</td><td>{{ line.unit_price|fcfa }}</td><td>{{ line.amount|fcfa }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-2">Paiements</h2>
+  {% if invoice.payments %}
+  <ul class="text-sm space-y-1 mb-4">
+    {% for pay in invoice.payments %}
+    <li>{{ pay.created_at.strftime('%d/%m/%Y %H:%M') }} — {{ pay.amount|fcfa }} ({{ pay.method }}){% if pay.reference %} — {{ pay.reference }}{% endif %} <a class="underline" href="/factures/{{ invoice.id }}/ticket?paiement={{ pay.id }}" target="_blank">Ticket</a> · <a class="underline" href="/factures/{{ invoice.id }}/ticket-80mm?paiement={{ pay.id }}" target="_blank">Ticket 80 mm</a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm opacity-70 mb-4">Aucun paiement enregistré.</p>
+  {% endif %}
+  {% if invoice.status != 'payee' and invoice.status != 'annulee' %}
+  <form method="post" action="/factures/{{ invoice.id }}/payer" class="flex gap-2 items-end no-print">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <div><label class="text-sm font-semibold">Montant (FCFA)</label><input class="input" type="number" min="1" max="{{ remaining }}" name="amount" value="{{ remaining }}" required></div>
+    <div><label class="text-sm font-semibold">Méthode</label>
+      <select class="input" name="method">
+        <option value="espece">Espèce</option>
+        <option value="carte">Carte</option>
+        <option value="mobile">Mobile Money</option>
+        <option value="assurance">Assurance</option>
+      </select></div>
+    <div><label class="text-sm font-semibold">Référence</label><input class="input" name="reference"></div>
+    <button class="btn-primary" type="submit">Encaisser</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

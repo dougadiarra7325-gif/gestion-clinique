@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle facture — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouvelle facture</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/factures" class="card p-6 space-y-4 max-w-3xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div>
+    <label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      {% for p in patients %}
+      <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div id="lines">
+    <div class="grid grid-cols-12 gap-2 mb-2">
+      <input type="hidden" name="acte_id" value="">
+      <div class="col-span-6"><label class="text-sm font-semibold">Désignation *</label><input class="input" name="description" required placeholder="Consultation, médicament…"></div>
+      <div class="col-span-3"><label class="text-sm">Quantité</label><input class="input" type="number" min="1" name="quantity" value="1" required></div>
+      <div class="col-span-3"><label class="text-sm">Prix unitaire (FCFA)</label><input class="input" type="number" min="0" name="unit_price" value="5000" required></div>
+    </div>
+    {% if home_visit %}
+    <div class="grid grid-cols-12 gap-2 mb-2">
+      <input type="hidden" name="acte_id" value="">
+      <div class="col-span-6"><label class="text-sm font-semibold">Désignation *</label><input class="input" name="description" required value="Frais de déplacement — visite à domicile du {{ home_visit.start_at.strftime('%d/%m/%Y') }}"></div>
+      <div class="col-span-3"><label class="text-sm">Quantité</label><input class="input" type="number" min="1" name="quantity" value="1" required></div>
+      <div class="col-span-3"><label class="text-sm">Prix unitaire (FCFA)</label><input class="input" type="number" min="0" name="unit_price" value="{{ home_visit.travel_fee }}" required></div>
+    </div>
+    {% endif %}
+  </div>
+  <button type="button" class="btn-ghost" onclick="addLine()">+ Ajouter une ligne</button>
+  {% if actes %}
+  <div>
+    <label class="text-sm font-semibold">Tarifs des actes — cliquer pour ajouter l'acte à la facture</label>
+    <div class="flex flex-wrap gap-2 mt-1">
+      {% for a in actes %}
+      <button type="button" class="btn-ghost" onclick="addActe('{{ a.label }}', {{ a.price }}, {{ a.id }})">{{ a.label }} — {{ a.price|fcfa }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Assurance conventionnée (tiers payant)</label>
+      <select class="input" name="insurance_id" onchange="document.getElementById('insurance-free').style.display = this.value ? 'none' : 'block'">
+        <option value="">Aucune assurance</option>
+        {% for ins in insurances %}<option value="{{ ins.id }}">{{ ins.name }}</option>{% endfor %}
+      </select>
+      <div id="insurance-free" class="mt-2"><label class="text-sm">Autre assurance (non conventionnée)</label><input class="input" name="insurance_name" placeholder="ex : SUNU…"></div>
+    </div>
+    <div><label class="text-sm font-semibold">Part assurance (FCFA)</label><input class="input" type="number" min="0" name="insurance_amount" value="0"></div>
+  </div>
+  {% if insurances %}<p class="text-sm opacity-70">Avec une assurance conventionnée, le prix des actes utilise le tarif conventionné (voir Tarifs des actes).</p>{% endif %}
+  <button class="btn-primary" type="submit">Créer la facture</button>
+</form>
+<script>
+function addLine() {
+  const first = document.querySelector('#lines > div');
+  const clone = first.cloneNode(true);
+  clone.querySelectorAll('input').forEach(el => el.value = el.name === 'quantity' ? '1' : (el.name === 'unit_price' ? '5000' : ''));
+  document.getElementById('lines').appendChild(clone);
+}
+function addActe(label, price, acteId) {
+  const lines = document.getElementById('lines');
+  const last = lines.querySelector(':scope > div:last-child');
+  const desc = last.querySelector('input[name="description"]');
+  const unit = last.querySelector('input[name="unit_price"]');
+  if (desc.value) { addLine(); }
+  const target = lines.querySelector(':scope > div:last-child');
+  target.querySelector('input[name="description"]').value = label;
+  target.querySelector('input[name="unit_price"]').value = price;
+  target.querySelector('input[name="acte_id"]').value = acteId;
+}
+</script>
+{% endblock %}

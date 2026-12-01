@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Journal d'activité — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex flex-wrap gap-3 items-center justify-between mb-1">
+  <h1 class="text-2xl font-bold">Journal d'activité</h1>
+  <a class="btn-ghost no-print" style="color:#B91C1C;border-color:#B91C1C" href="/admin/journal/reinitialiser">Réinitialiser le journal</a>
+</div>
+<p class="opacity-80 mb-4">Qui a fait quoi et quand. {{ total }} entrée(s) au total. Seul l'administrateur peut réinitialiser ce journal : tout effacer, sauf la ligne de réinitialisation elle-même, écrite pour garder la trace.</p>
+
+<form method="get" action="/admin/journal" class="card p-4 mb-4 flex flex-wrap gap-3 items-end no-print">
+  <label>Utilisateur
+    <select name="utilisateur" class="input">
+      <option value="">Tous</option>
+      {% for u in utilisateurs %}
+      <option value="{{ u.id }}"{% if utilisateur_id == u.id %} selected{% endif %}>{{ u.full_name }} ({{ u.username }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Action
+    <select name="action" class="input">
+      <option value="">Toutes</option>
+      {% for a in actions %}
+      <option value="{{ a }}"{% if action_filtre == a %} selected{% endif %}>{{ action_label(a) }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Date
+    <input type="date" name="date" class="input" value="{{ date_filtre }}">
+  </label>
+  <button class="btn-primary" type="submit">Filtrer</button>
+  <a class="btn-ghost" href="/admin/journal">Tout afficher</a>
+</form>
+
+<div class="card p-4">
+  <table class="data">
+    <thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>Détails</th></tr></thead>
+    <tbody>
+      {% for e in entrees %}
+      <tr><td>{{ e.date }}</td><td>{{ e.utilisateur }}</td><td>{{ e.libelle }}</td><td>{{ e.entite }}</td><td>{{ e.details }}</td></tr>
+      {% else %}
+      <tr><td colspan="5" class="opacity-70">Aucune entrée pour ces filtres.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if pages > 1 %}
+<nav class="flex gap-3 items-center mt-4 no-print">
+  {% if page > 1 %}
+  <a class="btn-ghost" href="/admin/journal?page={{ page - 1 }}{% if utilisateur_id %}&utilisateur={{ utilisateur_id }}{% endif %}{% if action_filtre %}&action={{ action_filtre }}{% endif %}{% if date_filtre %}&date={{ date_filtre }}{% endif %}">← Précédent</a>
+  {% endif %}
+  <span>Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}
+  <a class="btn-ghost" href="/admin/journal?page={{ page + 1 }}{% if utilisateur_id %}&utilisateur={{ utilisateur_id }}{% endif %}{% if action_filtre %}&action={{ action_filtre }}{% endif %}{% if date_filtre %}&date={{ date_filtre }}{% endif %}">Suivant →</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endblock %}

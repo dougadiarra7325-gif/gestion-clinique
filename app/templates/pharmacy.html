@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Pharmacie — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Pharmacie / Stock</h1>
+  <a class="btn-primary" href="/pharmacie/nouveau">Nouveau médicament</a>
+</div>
+<div class="mb-4 max-w-md">
+  <input class="input" type="search" name="q" placeholder="Rechercher un médicament…" value="{{ q or '' }}"
+         hx-get="/pharmacie" hx-trigger="keyup changed delay:300ms" hx-target="#med-table" hx-swap="innerHTML">
+</div>
+{% if alerts %}
+<div class="card p-4 mb-6" style="border-color:#F59E0B">
+  <h2 class="font-bold mb-2">Alertes stock faible</h2>
+  <ul class="text-sm">{% for med in alerts %}<li>{{ med.name }} — reste {{ med.quantity }} (seuil {{ med.alert_threshold }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if expired %}
+<div class="card p-4 mb-6" style="border-color:#DC2626;background:#FEF2F2">
+  <h2 class="font-bold mb-2" style="color:#B91C1C">Médicaments périmés</h2>
+  <ul class="text-sm" style="color:#7F1D1D">{% for med in expired %}<li>{{ med.name }} — périmé le {{ med.expiry_date.strftime('%d/%m/%Y') }} (stock {{ med.quantity }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<div class="card p-4" id="med-table">
+  <table class="data">
+    <thead><tr><th>Médicament</th><th>Forme</th><th>Dosage</th><th>Prix</th><th>Quantité</th><th>Péremption</th><th>Statut</th><th>Mouvement</th></tr></thead>
+    <tbody>
+      {% for m in medications %}
+      <tr>
+        <td>{{ m.name }}
+          {% if fefo and fefo.get(m.id) %}<div class="text-xs" style="color:var(--secondary)">{{ fefo[m.id] }}</div>{% endif %}
+        </td>
+        <td>{{ m.form or '' }}</td>
+        <td>{{ m.dosage or '' }}</td>
+        <td>{{ m.price|fcfa }}</td>
+        <td>{{ m.quantity }}</td>
+        <td>{% if m.expiry_date %}{{ m.expiry_date.strftime('%d/%m/%Y') }}{% else %}—{% endif %}</td>
+        <td>{% if m.expiry_date and m.expiry_date < today %}<span class="badge-danger">Périmé</span>{% elif m.quantity <= m.alert_threshold %}<span class="badge-danger">Stock faible</span>{% else %}<span class="badge-ok">OK</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/pharmacie/{{ m.id }}/mouvement" class="inline-flex gap-1 flex-wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="movement_type" value="entree">
+            <input class="input" style="width:70px" type="number" name="quantity" min="1" value="10" required>
+            <input class="input" style="width:90px" type="text" name="batch" placeholder="N° lot">
+            <input class="input" style="width:130px" type="date" name="expiry_date" title="Date de péremption du lot">
+            <button class="btn-ghost" type="submit">Entrée</button>
+          </form>
+          <form method="post" action="/pharmacie/{{ m.id }}/mouvement" class="inline-flex gap-1">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="movement_type" value="sortie">
+            <input class="input" style="width:70px" type="number" name="quantity" min="1" value="1" required>
+            <button class="btn-ghost" type="submit">Sortie (FEFO)</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="opacity-70">Aucun médicament en stock.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Ordonnance {{ prescription.number or '' }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<style>
+@page { size: A5; margin: 12mm; }
+@media print {
+  body * { visibility: hidden; }
+  #ordonnance, #ordonnance * { visibility: visible; }
+  #ordonnance { position: absolute; left: 0; top: 0; width: 100%; }
+  #ordonnance, #ordonnance * { color: #000 !important; }
+  .no-print { display: none !important; }
+}
+.ligne-vide { border-bottom: 1px solid #000; height: 9mm; }
+</style>
+<div class="flex items-center justify-between mb-4 no-print">
+  {% if prescription.consultation_id %}
+  <a href="/consultations/{{ prescription.consultation_id }}" class="btn-ghost">← Retour consultation</a>
+  {% else %}
+  <a href="/ordonnances" class="btn-ghost">← Retour aux ordonnances</a>
+  {% endif %}
+  <div class="flex gap-2">
+    <button class="btn-primary" onclick="window.print()">Imprimer (A5)</button>
+    <a class="btn-primary" href="/ordonnances/{{ prescription.id }}/pdf">PDF</a>
+    {% if prescription.patient_id %}<a class="btn-ghost" href="/patients/{{ prescription.patient_id }}">Dossier patient</a>{% endif %}
+  </div>
+</div>
+<div id="ordonnance" class="card p-6 max-w-2xl mx-auto">
+  <div class="flex justify-between items-start mb-2">
+    <div class="flex items-start gap-3">
+      <div>
+        <div class="text-lg font-bold">{{ clinic_name }}</div>
+        <div class="text-sm">{{ clinic.address }}</div>
+        <div class="text-sm">Tél : {{ clinic.phone }}</div>
+      </div>
+    </div>
+    <div class="text-right text-sm">
+      <div>{{ clinic.city }}, le {{ date_long }}</div>
+      <div class="mt-2 font-semibold">{{ prescription.patient.first_name }} {{ prescription.patient.last_name }}</div>
+      <div>Âge : {{ age if age is not none else '—' }} ans{% if weight %} — Poids : {{ weight }} kg{% endif %}</div>
+      <div>Code patient : {{ prescription.patient.code }}</div>
+    </div>
+  </div>
+  <div class="mb-3"><strong>SERVICES :</strong> {{ speciality if speciality else '..............................' }}</div>
+  <h1 class="text-center text-xl font-bold underline my-2">ORDONNANCE</h1>
+  <div class="text-center text-sm mb-4">N° {{ prescription.number or '' }}</div>
+  {% if prescription.lines %}
+  <ol class="mb-4 space-y-3">
+    {% for line in prescription.lines %}
+    <li>
+      <strong>{{ loop.index }}. {{ line.label }}</strong>{% if line.dosage %} — {{ line.dosage }}{% endif %}{% if line.form %} — {{ line.form }}{% endif %}
+      <div class="text-sm">
+        {% if line.quantity_boxes %}Quantité : {{ line.quantity_boxes }} boîte(s){% if line.quantity_boxes > 1 %}s{% endif %} · {% endif %}
+        {% if line.posology %}Posologie : {{ line.posology }}{% endif %}
+        {% if line.schedule %} · {{ line.schedule }}{% endif %}
+        {% if line.duration %} · {{ line.duration }}{% endif %}
+        {% if line.meal_timing_display %} · {{ line.meal_timing_display }}{% endif %}
+        {% if line.instructions %} · {{ line.instructions }}{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <hr class="my-4 border-black">
+  {% else %}
+  <div class="mb-4">
+    {% for _ in range(nb_lignes_vides) %}
+    <div class="ligne-vide"></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div style="height:35mm"></div>
+  {% if practitioner_name %}
+  <div class="text-right">
+    <div class="font-bold">{{ practitioner_name }}</div>
+    {% if order_number %}<div class="text-sm">N° d'ordre : {{ order_number }}</div>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord qualité — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Tableau de bord qualité — {{ dashboard.year }}{% if dashboard.month %} / {{ dashboard.month }}{% endif %}</h1>
+<form method="get" action="/qualite" class="flex gap-3 mb-4 no-print">
+  <input class="input" type="number" name="annee" value="{{ dashboard.year }}" style="width:120px">
+  <input class="input" type="number" name="mois" min="1" max="12" value="{{ dashboard.month or '' }}" placeholder="Mois (facultatif)" style="width:160px">
+  <button class="btn-ghost" type="submit">Afficher</button>
+</form>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">Nombre d'avis</div><div class="text-3xl font-bold">{{ dashboard.count }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Score moyen (sur 5)</div><div class="text-3xl font-bold" style="color:var(--secondary)">{{ dashboard.overall if dashboard.overall is not none else '—' }}</div></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Score moyen par praticien</h2>
+    {% if dashboard.by_practitioner %}
+    <ul class="text-sm space-y-1">{% for name, avg, count in dashboard.by_practitioner %}<li>{{ name }} : <strong>{{ avg }} / 5</strong> ({{ count }} avis)</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucun avis sur la période.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Score moyen par mois</h2>
+    {% if dashboard.by_month %}
+    <ul class="text-sm space-y-1">{% for label, avg, count in dashboard.by_month %}<li>{{ label }} : <strong>{{ avg }} / 5</strong> ({{ count }} avis)</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucun avis sur la période.</p>{% endif %}
+  </div>
+</div>
+{% if dashboard.surveys %}
+<div class="card p-4 mt-4">
+  <h2 class="font-bold mb-2">Avis récents</h2>
+  <ul class="text-sm space-y-2">
+    {% for s in dashboard.surveys|sort(attribute='created_at', reverse=true) %}
+    <li>{{ s.created_at.strftime('%d/%m/%Y') }} — {{ s.patient.first_name }} {{ s.patient.last_name }} — {{ s.rating }} / 5{% if s.comment %} : « {{ s.comment }} »{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

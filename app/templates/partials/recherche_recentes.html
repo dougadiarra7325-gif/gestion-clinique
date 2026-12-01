@@ -1,0 +1,10 @@
+{% if recentes %}
+<div class="recherche-dropdown">
+  <div class="recherche-groupe">Recherches récentes</div>
+  {% for r in recentes %}
+  <a href="/recherche?q={{ r | urlencode }}" class="recherche-item">
+    <span class="recherche-label">{{ r }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}

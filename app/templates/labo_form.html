@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle demande d'analyse — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouvelle demande d'analyse</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/laboratoire" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if consultation_id %}<input type="hidden" name="consultation_id" value="{{ consultation_id }}">{% endif %}
+  <div><label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      {% for p in patients %}
+      <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>
+      {% endfor %}
+    </select></div>
+  <div><label class="text-sm font-semibold">Analyse demandée *</label>
+    <input class="input" name="test_name" required list="tests" placeholder="ex : NFS, Glycémie, Widal…">
+    <datalist id="tests">
+      <option value="NFS (Numération formule sanguine)">
+      <option value="Glycémie à jeun">
+      <option value="Widal">
+      <option value="Taux d'hémoglobine">
+      <option value="Groupage sanguin">
+      <option value="Paludisme (GE / TDR)">
+      <option value="ECBU">
+      <option value="Selles (parasitologie)">
+      <option value="Sérologie VIH">
+      <option value="Créatinine">
+    </datalist></div>
+  <button class="btn-primary" type="submit">Enregistrer la demande</button>
+</form>
+{% endblock %}

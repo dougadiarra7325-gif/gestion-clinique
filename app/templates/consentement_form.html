@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Nouveau consentement — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouveau consentement éclairé</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/consentements" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if consultation_id %}<input type="hidden" name="consultation_id" value="{{ consultation_id }}">{% endif %}
+  <div>
+    <label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      {% for p in patients %}
+      <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="text-sm font-semibold">Praticien</label>
+    <select class="input" name="practitioner_id">
+      <option value="">—</option>
+      {% for pr in practitioners %}
+      <option value="{{ pr.id }}">{{ pr.user.full_name }} — {{ pr.speciality }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div><label class="text-sm font-semibold">Type d'acte *</label><input class="input" name="act_type" required placeholder="ex : Intervention chirurgicale mineure, transfusion…"></div>
+  <div><label class="text-sm font-semibold">Texte du consentement *</label><textarea class="input" name="consent_text" rows="5" required placeholder="Expliquez l'acte, ses bénéfices, ses risques et les alternatives…">Je soussigné(e), après avoir reçu toutes les explications nécessaires sur l'acte ci-dessus, ses bénéfices, ses risques et les alternatives possibles, consens librement à sa réalisation.</textarea></div>
+  <div><label class="text-sm font-semibold">Nom du signataire *</label><input class="input" name="signer_name" required placeholder="Nom du patient ou de son représentant"></div>
+  <div><label class="text-sm font-semibold">Date de signature *</label><input class="input" type="date" name="signed_at" value="{{ today.isoformat() }}" required></div>
+  <button class="btn-primary" type="submit">Enregistrer le consentement (PDF)</button>
+</form>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Comptes — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Comptes</h1>
+{% if error %}<p class="card p-4 mb-4" style="color: var(--danger, #DC2626);">{{ error }}</p>{% endif %}
+<p class="opacity-80 mb-4">Tous les comptes de la clinique : nom d'utilisateur, e-mail, rôle, actif ou désactivé. Un compte désactivé ne peut plus se connecter — il n'est jamais supprimé, son historique reste dans le journal.</p>
+<div class="card p-4 mb-4">
+  <table class="data">
+    <thead><tr><th>Nom</th><th>Utilisateur</th><th>E-mail</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.full_name }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.email or '—' }}</td>
+        <td>{{ u.role }}</td>
+        <td>{{ 'Oui' if u.is_active else 'Non' }}</td>
+        <td>
+          {% if u.is_active %}
+          <form method="post" action="/admin/comptes/{{ u.id }}/desactiver" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-secondary" type="submit">Désactiver</button>
+          </form>
+          {% else %}
+          <form method="post" action="/admin/comptes/{{ u.id }}/reactiver" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-secondary" type="submit">Réactiver</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/admin/comptes/{{ u.id }}/reinitialiser" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input class="input" type="password" name="password" placeholder="Mot de passe temporaire (8 car. min)" required minlength="8" style="width: 230px; display: inline-block;" autocomplete="new-password">
+            <button class="btn-secondary" type="submit">Réinitialiser le mot de passe</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="text-sm opacity-70 mt-3">« Réinitialiser le mot de passe » donne un nouveau mot de passe temporaire à la personne : dites-le-lui en personne, elle devra le changer à sa prochaine connexion. Aucun e-mail n'est envoyé : l'application marche sans internet.</p>
+</div>
+<div class="card p-4 max-w-md">
+  <h2 class="font-bold mb-1">Créer un compte</h2>
+  <p class="text-sm opacity-70 mb-3">Le compte est enregistré dès que vous cliquez sur « Créer le compte ». Le nouvel employé doit changer son mot de passe temporaire à sa première connexion. L'e-mail est facultatif : il permet de se connecter avec l'e-mail au lieu du nom d'utilisateur.</p>
+  <form method="post" action="/admin/comptes" class="space-y-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="label">Nom d'utilisateur *</label><input class="input" name="username" placeholder="ex : marie" required></div>
+    <div><label class="label">Nom complet *</label><input class="input" name="full_name" placeholder="ex : Marie Diallo" required></div>
+    <div><label class="label">E-mail (facultatif)</label><input class="input" type="email" name="email" placeholder="ex : marie@clinique.ml"></div>
+    <div><label class="label">Mot de passe temporaire (8 caractères min) *</label><input class="input" type="password" name="password" placeholder="À changer à la première connexion" required minlength="8" autocomplete="new-password"></div>
+    <div><label class="label">Rôle *</label>
+      <select class="input" name="role">
+        <option value="admin">Admin</option>
+        <option value="medecin">Médecin</option>
+        <option value="infirmier">Infirmier</option>
+        <option value="reception" selected>Réception</option>
+        <option value="caissier">Caissier</option>
+      </select>
+    </div>
+    <button class="btn-primary" type="submit">Créer le compte</button>
+  </form>
+</div>
+{% endblock %}

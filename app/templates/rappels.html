@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Rappels WhatsApp — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Rappels WhatsApp — rendez-vous de demain</h1>
+<p class="text-sm opacity-70 mb-4">Cliquez sur le lien : le message s'ouvre dans WhatsApp, prêt à envoyer depuis votre téléphone. Rien n'est envoyé automatiquement par l'application.</p>
+<div class="card p-4">
+  {% if reminders %}
+  <table class="data">
+    <thead><tr><th>Heure</th><th>Patient</th><th>Téléphone</th><th>Praticien</th><th>Message</th><th></th></tr></thead>
+    <tbody>
+      {% for r in reminders %}
+      <tr>
+        <td>{{ r.appointment.start_at.strftime('%H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ r.patient.id }}">{{ r.patient.first_name }} {{ r.patient.last_name }}</a></td>
+        <td>{{ r.phone or '—' }}</td>
+        <td>{{ r.appointment.practitioner.user.full_name }}</td>
+        <td class="text-sm">{{ r.message }}</td>
+        <td>
+          {% if r.link %}
+          <a class="btn-primary" href="{{ r.link }}" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>
+          {% else %}
+          <span class="text-sm opacity-70">Pas de numéro valide</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun rendez-vous demain.</p>
+  {% endif %}
+</div>
+{% endblock %}

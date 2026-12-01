@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle admission — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouvelle admission</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/hospitalisation" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div><label class="text-sm font-semibold">Patient *</label>
+    <select class="input" name="patient_id" required>
+      {% for p in patients %}
+      <option value="{{ p.id }}" {% if patient_id == p.id %}selected{% endif %}>{{ p.last_name }} {{ p.first_name }} ({{ p.code }})</option>
+      {% endfor %}
+    </select></div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Chambre *</label><input class="input" name="room" required placeholder="ex : 101"></div>
+    <div><label class="text-sm font-semibold">Lit *</label><input class="input" name="bed" required placeholder="ex : A"></div>
+  </div>
+  <div><label class="text-sm font-semibold">Motif</label><input class="input" name="reason" placeholder="ex : Observation post-opératoire"></div>
+  <div><label class="text-sm font-semibold">Notes</label><textarea class="input" name="notes" rows="2"></textarea></div>
+  <button class="btn-primary" type="submit">Admettre le patient</button>
+</form>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Laboratoire — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Laboratoire</h1>
+  <a class="btn-primary" href="/laboratoire/nouvelle">Nouvelle demande</a>
+</div>
+<div class="flex gap-2 mb-4">
+  <a class="btn-ghost" href="/laboratoire">Toutes</a>
+  <a class="btn-ghost" href="/laboratoire?statut=demandee">Demandées</a>
+  <a class="btn-ghost" href="/laboratoire?statut=en_cours">En cours</a>
+  <a class="btn-ghost" href="/laboratoire?statut=terminee">Terminées</a>
+</div>
+<div class="card p-4">
+  <table class="data">
+    <thead><tr><th>Date</th><th>Patient</th><th>Analyse</th><th>Statut</th><th>Résultat</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in requests %}
+      <tr>
+        <td>{{ r.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ r.patient.id }}">{{ r.patient.first_name }} {{ r.patient.last_name }}</a></td>
+        <td>{{ r.test_name }}</td>
+        <td>{{ r.status }}</td>
+        <td>{{ r.result or '—' }}</td>
+        <td>
+          {% if r.status == 'demandee' %}
+          <form method="post" action="/laboratoire/{{ r.id }}/statut" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="status" value="en_cours">
+            <button class="btn-ghost" type="submit">Commencer</button>
+          </form>
+          {% elif r.status == 'en_cours' %}
+          <form method="post" action="/laboratoire/{{ r.id }}/resultat" class="inline-flex gap-1">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input class="input" style="width:180px" name="result" required placeholder="Résultat…">
+            <button class="btn-primary" type="submit">Enregistrer le résultat</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="opacity-70">Aucune demande d'analyse.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

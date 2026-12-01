@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Nouveau médicament — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Nouveau médicament</h1>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/pharmacie" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div><label class="text-sm font-semibold">Nom *</label><input class="input" name="name" value="{{ values.name or '' }}" required></div>
+  <div class="grid grid-cols-2 gap-4">
+    <div><label class="text-sm font-semibold">Forme</label><input class="input" name="form" value="{{ values.form or '' }}" placeholder="comprimé, sirop…"></div>
+    <div><label class="text-sm font-semibold">Dosage</label><input class="input" name="dosage" value="{{ values.dosage or '' }}" placeholder="500 mg…"></div>
+  </div>
+  <div class="grid grid-cols-3 gap-4">
+    <div><label class="text-sm font-semibold">Prix (FCFA) *</label><input class="input" type="number" min="0" name="price" value="{{ values.price or 0 }}" required></div>
+    <div><label class="text-sm font-semibold">Quantité initiale</label><input class="input" type="number" min="0" name="quantity" value="{{ values.quantity or 0 }}"></div>
+    <div><label class="text-sm font-semibold">Seuil d'alerte</label><input class="input" type="number" min="0" name="alert_threshold" value="{{ values.alert_threshold or 5 }}"></div>
+  </div>
+  <div><label class="text-sm font-semibold">Date de péremption</label><input class="input" type="date" name="expiry_date" value="{{ values.expiry_date or '' }}"></div>
+  <button class="btn-primary" type="submit">Enregistrer le médicament</button>
+</form>
+{% endblock %}

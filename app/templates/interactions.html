@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Interactions médicamenteuses — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Interactions médicamenteuses</h1>
+<p class="text-sm opacity-70 mb-4">Table locale des interactions courantes (aucun service externe). Quand deux médicaments d'une paire sont prescrits ensemble dans une ordonnance, une alerte s'affiche. Exemples à adapter par la clinique.</p>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Nouvelle interaction</h2>
+  <form method="post" action="/interactions" class="flex gap-2 items-end flex-wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="text-sm font-semibold">Médicament A *</label><input class="input" name="medication_a" required placeholder="ex : Warfarine"></div>
+    <div><label class="text-sm font-semibold">Médicament B *</label><input class="input" name="medication_b" required placeholder="ex : Aspirine"></div>
+    <div class="flex-1"><label class="text-sm font-semibold">Message d'alerte *</label><input class="input" name="message" required placeholder="ex : Risque hémorragique majoré"></div>
+    <button class="btn-primary" type="submit">Ajouter</button>
+  </form>
+</div>
+<div class="card p-4">
+  {% if interactions %}
+  <table class="data">
+    <thead><tr><th>Médicament A</th><th>Médicament B</th><th>Message d'alerte</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for i in interactions %}
+      <tr>
+        <td>{{ i.medication_a }}</td>
+        <td>{{ i.medication_b }}</td>
+        <td>{{ i.message }}</td>
+        <td>
+          <form method="post" action="/interactions/{{ i.id }}/supprimer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Supprimer</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucune interaction enregistrée.</p>
+  {% endif %}
+</div>
+{% endblock %}

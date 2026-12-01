@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Tâches du jour — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2">Tâches du {{ day.strftime('%d/%m/%Y') }}</h1>
+<p class="text-sm opacity-70 mb-4">{% if is_admin %}Toutes les tâches du jour, par personne — {{ done }}/{{ total }} faite(s).{% else %}Vos tâches du jour — {{ done }}/{{ total }} faite(s).{% endif %}</p>
+<div class="flex flex-wrap items-center gap-3 mb-4">
+  <a class="btn-ghost" href="/planning/taches?jour={{ prev_day.isoformat() }}">← Jour précédent</a>
+  <a class="btn-ghost" href="/planning/taches">Aujourd'hui</a>
+  <a class="btn-ghost" href="/planning/taches?jour={{ next_day.isoformat() }}">Jour suivant →</a>
+  <span class="flex-1"></span>
+  <a class="btn-ghost" href="/planning">Tableau hebdomadaire</a>
+  <a class="btn-ghost" href="/planning/conges">Congés et absences</a>
+</div>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Tâches</h2>
+    {% if tasks %}
+    <ul class="space-y-2">
+      {% for t in tasks %}
+      <li class="flex items-start gap-2 text-sm">
+        <form method="post" action="/planning/taches/{{ t.id }}/faite" class="shrink-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn-ghost" type="submit" title="{% if t.status == 'faite' %}Remettre à faire{% else %}Marquer comme faite{% endif %}">{% if t.status == 'faite' %}☑{% else %}☐{% endif %}</button>
+        </form>
+        <div class="{% if t.status == 'faite' %}opacity-60 line-through{% endif %}">
+          <span class="font-semibold">{{ t.title }}</span>
+          {% if is_admin %}<span class="opacity-70"> — {{ t.assigned_to.full_name }}</span>{% endif %}
+          {% if t.description %}<div class="opacity-80">{{ t.description }}</div>{% endif %}
+          {% if t.status == 'faite' %}<span class="badge-ok">Faite</span>{% else %}<span class="badge-danger">À faire</span>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucune tâche pour ce jour.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-3">Nouvelle tâche</h2>
+    <form method="post" action="/planning/taches" class="space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div><label class="text-sm font-semibold">Tâche *</label><input class="input" name="title" required placeholder="ex : Appeler les patients en attente"></div>
+      <div><label class="text-sm font-semibold">Détails</label><textarea class="input" name="description" rows="2"></textarea></div>
+      <div><label class="text-sm font-semibold">Pour *</label>
+        <select class="input" name="assigned_to_id" required>
+          {% for p in people %}<option value="{{ p.id }}">{{ p.full_name }}</option>{% endfor %}
+        </select></div>
+      <div><label class="text-sm font-semibold">Pour le *</label><input class="input" type="date" name="due_date" value="{{ day.isoformat() }}" required></div>
+      <button class="btn-primary" type="submit">Ajouter la tâche</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

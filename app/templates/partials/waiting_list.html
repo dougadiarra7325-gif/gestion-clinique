@@ -1,0 +1,41 @@
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Ordre de passage ({{ waiting|length }} patient(s) en attente)</h2>
+  {% if waiting %}
+  <table class="data">
+    <thead><tr><th>#</th><th>Heure</th><th>Patient</th><th>Praticien</th><th>Motif</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for a in waiting %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ a.start_at.strftime('%H:%M') }}</td>
+        <td>{{ a.patient.first_name }} {{ a.patient.last_name }}
+          {% if a.is_urgent %}<span class="px-2 py-0.5 rounded text-xs font-bold" style="background:#DC2626;color:#fff">URGENT</span>{% endif %}
+        </td>
+        <td>{{ a.practitioner.user.full_name }}</td>
+        <td>{{ a.reason or '—' }}</td>
+        <td>{{ a.status }}</td>
+        <td>
+          <form method="post" action="/salle-attente/{{ a.id }}/urgent" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">{% if a.is_urgent %}Retirer urgent{% else %}Marquer urgent{% endif %}</button>
+          </form>
+          {% if a.status in ('planifie', 'confirme') %}
+          <form method="post" action="/salle-attente/{{ a.id }}/appeler" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-primary" type="submit">Appeler</button>
+          </form>
+          {% elif a.status == 'en_cours' %}
+          <form method="post" action="/salle-attente/{{ a.id }}/terminer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Terminer</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Salle d'attente vide.</p>
+  {% endif %}
+</div>

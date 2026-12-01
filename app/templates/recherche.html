@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Recherche : {{ q }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">Recherche</h1>
+<p class="opacity-80 mb-4">« {{ q }} » — {{ total }} résultat(s){% if jour_label %} du {{ jour_label }}{% endif %}.</p>
+
+{% if action %}
+<div class="card p-4 mb-4 recherche-action-page">
+  <a href="{{ action.url }}" class="font-bold underline">＋ {{ action.label }}</a>
+  <span class="opacity-70 text-sm">— {{ action.sub }}</span>
+</div>
+{% endif %}
+
+{% if q %}
+<nav class="flex flex-wrap gap-2 mb-4 no-print" aria-label="Filtrer les résultats">
+  {% for slug, label in filtres %}
+  <a href="/recherche?q={{ q | urlencode }}&type={{ slug }}"
+     class="btn-filtre{% if slug == type_actif %} btn-filtre-actif{% endif %}">{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% if groups %}
+  {% for group in groups %}
+  <section class="card p-4 mb-4">
+    <h2 class="font-bold mb-2">{{ group.title }} ({{ group["items"] | length }})
+      <a href="{{ group.voir_tout_url }}" class="text-sm font-semibold underline float-right">Voir tout →</a>
+    </h2>
+    <ul class="space-y-2">
+      {% for item in group["items"] %}
+      <li>
+        <a href="{{ item.url }}" class="font-semibold underline">{{ item.label }}</a>
+        <span class="opacity-70 text-sm">— {{ item.sub }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+{% elif action %}
+<p class="card p-4">Aucun élément existant pour « {{ q }} » — le raccourci ci-dessus ouvre le formulaire de création.</p>
+{% else %}
+<p class="card p-4">Aucun résultat pour « {{ q }} ». Essayez un nom, un code patient, un numéro d'ordonnance (ORD-…) ou de facture (FAC-…), un mot comme « consultation », ou une date comme « aujourd'hui ».</p>
+{% endif %}
+{% endblock %}

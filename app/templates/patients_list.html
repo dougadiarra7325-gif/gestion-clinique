@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Patients — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Patients</h1>
+  <div class="flex gap-2">
+    <a class="btn-ghost" href="/patients/perdus-de-vue">Patients perdus de vue</a>
+    <a class="btn-primary" href="/patients/nouveau">Nouveau patient</a>
+  </div>
+</div>
+<div class="card p-4">
+  <input class="input mb-4" type="search" name="q" placeholder="Rechercher (nom, code, téléphone)…"
+    hx-get="/patients" hx-trigger="keyup changed delay:300ms" hx-target="#patient-rows" hx-swap="innerHTML">
+  <table class="data">
+    <thead><tr><th>Code</th><th>Nom</th><th>Téléphone</th><th>Groupe sanguin</th><th></th></tr></thead>
+    <tbody id="patient-rows">
+      {% include "partials/patient_rows.html" %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

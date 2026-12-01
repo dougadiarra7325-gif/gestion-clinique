@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Rapports — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Rapports</h1>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">RDV aujourd'hui</div><div class="text-3xl font-bold">{{ daily.appointments }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Consultations aujourd'hui</div><div class="text-3xl font-bold">{{ daily.consultations }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Encaissé aujourd'hui</div><div class="text-3xl font-bold" style="color: var(--secondary)">{{ daily.receipts|fcfa }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Chiffre d'affaires du mois</div><div class="text-3xl font-bold">{{ monthly.revenue|fcfa }}</div></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Consultations par praticien (ce mois)</h2>
+    {% if by_practitioner %}
+    <ul class="text-sm space-y-1">{% for row in by_practitioner %}<li>{{ row.speciality }} — {{ row.total }} consultation(s)</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune consultation ce mois.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Chiffre d'affaires — 6 derniers mois</h2>
+    {% if six_months %}
+    <ul class="text-sm space-y-1">{% for row in six_months %}<li>{{ row.label }} — {{ row.revenue|fcfa }} ({{ row.payments }} paiement(s))</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune donnée.</p>{% endif %}
+  </div>
+</div>
+<div class="card p-4 mt-4">
+  <div class="flex items-center justify-between mb-2">
+    <h2 class="font-bold">Factures impayées ({{ unpaid|length }}) — total {{ daily.unpaid_total|fcfa }}</h2>
+    <div class="flex gap-2">
+      <a class="btn-ghost" href="/rapports/export.csv">Exporter CSV</a>
+      <a class="btn-ghost" href="/rapports/export.xlsx">Exporter Excel</a>
+      <a class="btn-ghost" href="/rapports/mensuel.pdf" target="_blank">Rapport mensuel PDF</a>
+      <a class="btn-secondary" href="/rapports/sanitaire">Rapport sanitaire mensuel</a>
+      <a class="btn-secondary" href="/rapports/comptable">Export comptable</a>
+    </div>
+  </div>
+  {% if unpaid %}
+  <table class="data">
+    <thead><tr><th>Numéro</th><th>Patient</th><th>Total</th><th>Statut</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for inv in unpaid %}
+      <tr><td><a class="underline" href="/factures/{{ inv.id }}">{{ inv.number }}</a></td><td>{{ inv.patient.first_name }} {{ inv.patient.last_name }}</td><td>{{ inv.total|fcfa }}</td><td>{{ inv.status }}</td><td>{{ inv.created_at.strftime('%d/%m/%Y') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm opacity-70">Aucune facture impayée.</p>{% endif %}
+</div>
+{% endblock %}

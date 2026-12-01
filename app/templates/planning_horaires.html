@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Horaires — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2">Horaires de {{ target.full_name }}</h1>
+<p class="text-sm opacity-70 mb-6">{% if is_admin %}Définissez les jours et heures de travail (un jour coché « Repos » n'a pas d'heures). Les rendez-vous d'un médecin ne pourront être pris que dans ces heures.{% else %}Vos horaires de travail (modifiables par l'administrateur seulement).{% endif %}</p>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<form method="post" action="/planning/horaires/{{ target.id }}" class="card p-6 space-y-4 max-w-2xl">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <table class="data">
+    <thead><tr><th>Jour</th><th>Repos</th><th>Arrivée</th><th>Départ</th></tr></thead>
+    <tbody>
+      {% for weekday, label in weekdays %}
+      {% set row = schedules.get(weekday) %}
+      <tr>
+        <td class="font-semibold">{{ label }}</td>
+        <td><input type="checkbox" name="off_{{ weekday }}" {% if row and row.is_off %}checked{% endif %} {% if not is_admin %}disabled{% endif %}></td>
+        <td><input class="input" type="time" name="start_{{ weekday }}" value="{{ row.start_time if row and row.start_time else '08:00' }}" {% if not is_admin %}disabled{% endif %}></td>
+        <td><input class="input" type="time" name="end_{{ weekday }}" value="{{ row.end_time if row and row.end_time else '17:00' }}" {% if not is_admin %}disabled{% endif %}></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if is_admin %}
+  <button class="btn-primary" type="submit">Enregistrer les horaires</button>
+  {% endif %}
+  <a class="btn-ghost" href="/planning">Retour au planning</a>
+</form>
+{% endblock %}

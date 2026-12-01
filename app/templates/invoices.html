@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Facturation — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Facturation &amp; Caisse</h1>
+  <a class="btn-primary" href="/factures/nouvelle">Nouvelle facture</a>
+</div>
+<div class="card p-4">
+  <table class="data">
+    <thead><tr><th>Numéro</th><th>Patient</th><th>Total</th><th>Payé</th><th>Statut</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+      {% for inv in invoices %}
+      <tr>
+        <td>{{ inv.number }}</td>
+        <td><a class="underline" href="/patients/{{ inv.patient.id }}">{{ inv.patient.first_name }} {{ inv.patient.last_name }}</a></td>
+        <td>{{ inv.total|fcfa }}</td>
+        <td>{{ paid[inv.id]|fcfa }}</td>
+        <td>{{ inv.status }}</td>
+        <td>{{ inv.created_at.strftime('%d/%m/%Y') }}</td>
+        <td><a class="underline" href="/factures/{{ inv.id }}">Ouvrir</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="opacity-70">Aucune facture.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Hospitalisation — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Hospitalisation</h1>
+  <a class="btn-primary" href="/hospitalisation/nouvelle">Nouvelle admission</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">Patients hospitalisés</div><div class="text-3xl font-bold">{{ current|length }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Chambres occupées</div><div class="text-3xl font-bold">{{ current|map(attribute='room')|unique|list|length }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Total admissions</div><div class="text-3xl font-bold">{{ admissions|length }}</div></div>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Admissions</h2>
+  <table class="data">
+    <thead><tr><th>Patient</th><th>Chambre</th><th>Lit</th><th>Motif</th><th>Admission</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for a in admissions %}
+      <tr>
+        <td><a class="underline" href="/patients/{{ a.patient.id }}">{{ a.patient.first_name }} {{ a.patient.last_name }}</a></td>
+        <td>{{ a.room }}</td>
+        <td>{{ a.bed }}</td>
+        <td>{{ a.reason or '—' }}</td>
+        <td>{{ a.admitted_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td>{% if a.status == 'admis' %}<span class="badge-ok">Admis</span>{% elif a.status == 'sorti' %}<span>Sorti le {{ a.discharged_at.strftime('%d/%m/%Y') if a.discharged_at else '' }}</span>{% else %}<span class="badge-danger">Annulé</span>{% endif %}</td>
+        <td>
+          {% if a.status == 'admis' %}
+          <form method="post" action="/hospitalisation/{{ a.id }}/sortie" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-primary" type="submit">Sortie</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="opacity-70">Aucune hospitalisation.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

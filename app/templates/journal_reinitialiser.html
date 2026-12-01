@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Réinitialiser le journal — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-1">Réinitialiser le journal d'activité</h1>
+<p class="opacity-80 mb-4">Ce journal contient <strong>{{ total }} ligne(s)</strong>. Tout effacer ?</p>
+
+<div class="card p-4 mb-4" style="background:#FEF2F2;color:#7F1D1D">
+  <p class="font-semibold">Attention : cette action est définitive.</p>
+  <p>Toutes les lignes du journal seront effacées. Une seule ligne sera écrite juste après : « Journal réinitialisé par {{ user.full_name }} le … » — pour que la réinitialisation elle-même reste visible dans le journal.</p>
+</div>
+
+<form method="post" action="/admin/journal/reinitialiser" class="flex gap-3 no-print">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="confirmer" value="oui">
+  <button class="btn-primary" type="submit" style="background:#B91C1C">Oui, tout effacer</button>
+  <a class="btn-ghost" href="/admin/journal">Annuler</a>
+</form>
+{% endblock %}

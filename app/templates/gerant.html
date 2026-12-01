@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Tableau du gérant — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-2">Tableau de bord du gérant</h1>
+<p class="text-sm opacity-70 mb-6">{{ "%02d"|format(summary.month) }}/{{ summary.year }}</p>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">Chiffre d'affaires</div><div class="text-3xl font-bold" style="color: var(--secondary)">{{ summary.revenue|fcfa }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Charges</div><div class="text-3xl font-bold" style="color:#B91C1C">{{ summary.charges|fcfa }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Bénéfice</div><div class="text-3xl font-bold">{{ summary.profit|fcfa }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Paiements (ce mois)</div><div class="text-3xl font-bold">{{ summary.by_method|length }} méthode(s)</div></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Par méthode de paiement (ce mois)</h2>
+    {% if summary.by_method %}
+    <ul class="text-sm space-y-1">{% for m in summary.by_method %}<li>{{ m.method }} — {{ m.total|fcfa }}</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucun paiement ce mois.</p>{% endif %}
+    <h2 class="font-bold mt-4 mb-2">Consultations par praticien (ce mois)</h2>
+    {% if by_practitioner %}
+    <ul class="text-sm space-y-1">{% for row in by_practitioner %}<li>{{ row.speciality }} — {{ row.total }} consultation(s)</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune consultation ce mois.</p>{% endif %}
+    <h2 class="font-bold mt-4 mb-2">Chiffre d'affaires — 6 derniers mois</h2>
+    {% if six_months %}
+    <ul class="text-sm space-y-1">{% for row in six_months %}<li>{{ row.label }} — {{ row.revenue|fcfa }}</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune donnée.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Nouvelle charge</h2>
+    <form method="post" action="/gerant/charges" class="space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div><label class="text-sm font-semibold">Libellé *</label><input class="input" name="label" required placeholder="ex : Loyer, Salaire infirmier…"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-sm font-semibold">Catégorie</label><input class="input" name="category" placeholder="ex : Loyer"></div>
+        <div><label class="text-sm font-semibold">Montant (FCFA) *</label><input class="input" type="number" min="1" name="amount" required></div>
+      </div>
+      <div><label class="text-sm font-semibold">Date *</label><input class="input" type="date" name="date" value="{{ today }}" required></div>
+      <div><label class="text-sm font-semibold">Notes</label><input class="input" name="notes"></div>
+      <button class="btn-primary" type="submit">Enregistrer la charge</button>
+    </form>
+    <h2 class="font-bold mt-4 mb-2">Charges du mois</h2>
+    {% if summary.expenses %}
+    <ul class="text-sm space-y-1">
+      {% for e in summary.expenses %}
+      <li>{{ e.date.strftime('%d/%m/%Y') }} — {{ e.label }} : {{ e.amount|fcfa }}{% if e.category %} ({{ e.category }}){% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm opacity-70">Aucune charge ce mois.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

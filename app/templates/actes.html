@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Tarifs des actes — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Tarifs des actes</h1>
+<p class="text-sm opacity-70 mb-4">Les tarifs sont utilisés dans les factures : cliquez sur un acte pour l'ajouter à la facture.</p>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Nouvel acte</h2>
+  <form method="post" action="/actes" class="flex gap-2 items-end">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="text-sm font-semibold">Acte *</label><input class="input" name="label" required placeholder="ex : Consultation"></div>
+    <div><label class="text-sm font-semibold">Catégorie</label><input class="input" name="category" placeholder="ex : Consultation"></div>
+    <div><label class="text-sm font-semibold">Prix (FCFA) *</label><input class="input" type="number" min="0" name="price" required></div>
+    <button class="btn-primary" type="submit">Ajouter</button>
+  </form>
+</div>
+<div class="card p-4">
+  <table class="data">
+    <thead><tr><th>Acte</th><th>Catégorie</th><th>Prix</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for a in actes %}
+      <tr>
+        <td>{{ a.label }}</td>
+        <td>{{ a.category or '—' }}</td>
+        <td>{{ a.price|fcfa }}</td>
+        <td>{% if a.active %}<span class="badge-ok">Actif</span>{% else %}<span class="badge-danger">Archivé</span>{% endif %}</td>
+        <td>
+          {% if a.active %}
+          <form method="post" action="/actes/{{ a.id }}/archiver" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Archiver</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="opacity-70">Aucun tarif configuré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card p-4 mt-6">
+  <h2 class="font-bold mb-2">Conventions assurances (INPS, CNAM…)</h2>
+  <p class="text-sm opacity-70 mb-3">Quand une facture est faite avec une assurance conventionnée, le prix de l'acte utilise le tarif conventionné au lieu du tarif normal.</p>
+  <form method="post" action="/actes/assurances" class="flex gap-2 items-end mb-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="text-sm font-semibold">Assurance *</label><input class="input" name="name" required placeholder="ex : INPS"></div>
+    <div><label class="text-sm">Notes</label><input class="input" name="notes" placeholder="ex : convention 2026"></div>
+    <button class="btn-primary" type="submit">Ajouter l'assurance</button>
+  </form>
+  {% for ins in insurances %}
+  <div class="mb-4">
+    <h3 class="font-semibold">{{ ins.name }}</h3>
+    <form method="post" action="/actes/assurances/{{ ins.id }}/tarifs" class="flex gap-2 items-end mt-2">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div><label class="text-sm">Acte</label>
+        <select class="input" name="acte_id" required>
+          {% for a in actes %}{% if a.active %}<option value="{{ a.id }}">{{ a.label }} ({{ a.price|fcfa }})</option>{% endif %}{% endfor %}
+        </select></div>
+      <div><label class="text-sm">Tarif conventionné (FCFA)</label><input class="input" type="number" min="0" name="price" required></div>
+      <button class="btn-secondary" type="submit">Définir le tarif</button>
+    </form>
+    {% if rates.get(ins.id) %}
+    <ul class="text-sm mt-2 space-y-1">
+      {% for acte_id, price in rates[ins.id].items() %}
+      <li>{{ actes|selectattr('id', 'equalto', acte_id)|map(attribute='label')|first }} — tarif conventionné {{ price|fcfa }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="text-sm opacity-70">Aucune assurance conventionnée.</p>
+  {% endfor %}
+</div>
+{% endblock %}

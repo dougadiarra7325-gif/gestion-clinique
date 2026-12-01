@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Archives — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Archives des dossiers patients</h1>
+<p class="text-sm opacity-70 mb-4">Les dossiers sans consultation ni rendez-vous depuis 5 ans sont archivés automatiquement. Rien n'est supprimé : un dossier archivé peut toujours être restauré.</p>
+{% if newly_archived %}
+<div class="card p-4 mb-6" style="border-color:#F59E0B">
+  <h2 class="font-bold mb-2">Archivage automatique — {{ newly_archived|length }} dossier(s) archivé(s) à l'instant</h2>
+  <ul class="text-sm">{% for p in newly_archived %}<li>{{ p.first_name }} {{ p.last_name }} ({{ p.code }})</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<div class="card p-4">
+  {% if archived %}
+  <table class="data">
+    <thead><tr><th>Code</th><th>Patient</th><th>Téléphone</th><th></th></tr></thead>
+    <tbody>
+      {% for p in archived %}
+      <tr>
+        <td>{{ p.code }}</td>
+        <td>{{ p.first_name }} {{ p.last_name }}</td>
+        <td>{{ p.phone or '—' }}</td>
+        <td>
+          <form method="post" action="/archives/{{ p.id }}/restaurer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-primary" type="submit">Restaurer le dossier</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun dossier archivé.</p>
+  {% endif %}
+</div>
+{% endblock %}

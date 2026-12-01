@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Mon compte — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Mon compte</h1>
+{% if error %}<p class="card p-4 mb-4" style="color: var(--danger, #DC2626);">{{ error }}</p>{% endif %}
+{% if message %}<p class="card p-4 mb-4">{{ message }}</p>{% endif %}
+<div class="card p-4 mb-4 max-w-md">
+  <h2 class="font-bold mb-3">Mes informations</h2>
+  <p><strong>Nom :</strong> {{ user.full_name }}</p>
+  <p><strong>Nom d'utilisateur :</strong> {{ user.username }}</p>
+  <p><strong>E-mail :</strong> {{ user.email or '— (aucun e-mail)' }}</p>
+  <p><strong>Rôle :</strong> {{ user.role }}</p>
+  <p class="text-sm opacity-70 mt-2">Vous pouvez vous connecter avec votre nom d'utilisateur ou votre e-mail, avec le même mot de passe.</p>
+</div>
+<div class="card p-4 mb-4 max-w-md">
+  <h2 class="font-bold mb-1">Changer mon e-mail</h2>
+  <p class="text-sm opacity-70 mb-3">La modification est enregistrée dès que vous cliquez sur « Changer mon e-mail ». Votre mot de passe actuel est demandé pour confirmer que c'est bien vous.</p>
+  <form method="post" action="/mon-compte/email" class="space-y-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="label">Nouvel e-mail</label><input class="input" type="email" name="new_email" placeholder="ex : marie@clinique.ml"></div>
+    <div><label class="label">Mot de passe actuel (pour confirmer) *</label><input class="input" type="password" name="current_password" required autocomplete="current-password"></div>
+    <button class="btn-primary" type="submit">Changer mon e-mail</button>
+  </form>
+  <p class="text-sm opacity-70 mt-2">L'e-mail doit être unique : deux comptes ne peuvent pas avoir le même. Laissez le champ vide pour retirer votre e-mail.</p>
+</div>
+<div class="card p-4 max-w-md">
+  <h2 class="font-bold mb-1">Changer mon mot de passe</h2>
+  <p class="text-sm opacity-70 mb-3">La modification est enregistrée dès que vous cliquez sur « Changer le mot de passe ».</p>
+  <form method="post" action="/mon-compte/mot-de-passe" class="space-y-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="label">Mot de passe actuel *</label><input class="input" type="password" name="current_password" required autocomplete="current-password"></div>
+    <div><label class="label">Nouveau mot de passe (au moins 8 caractères) *</label><input class="input" type="password" name="new_password" required minlength="8" autocomplete="new-password"></div>
+    <div><label class="label">Confirmer le nouveau mot de passe *</label><input class="input" type="password" name="confirm_password" required minlength="8" autocomplete="new-password"></div>
+    <button class="btn-primary" type="submit">Changer le mot de passe</button>
+  </form>
+</div>
+{% endblock %}

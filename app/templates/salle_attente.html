@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Salle d'attente — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Salle d'attente</h1>
+  <div class="flex gap-2">
+    <a class="btn-secondary" href="/salle-attente/ecran" target="_blank">Écran salle d'attente</a>
+    <a class="btn-ghost" href="/agenda">Voir l'agenda</a>
+  </div>
+</div>
+{% if current %}
+<div class="card p-6 mb-6" style="border-color:var(--primary)">
+  <div class="text-sm opacity-70">En cours de passage</div>
+  <div class="text-3xl font-bold">{{ current.patient.first_name }} {{ current.patient.last_name }}</div>
+  <div class="text-sm opacity-70">{{ current.practitioner.user.full_name }} — {{ current.start_at.strftime('%H:%M') }}</div>
+</div>
+{% endif %}
+<div id="waiting-list" hx-get="/salle-attente" hx-trigger="every 30s" hx-swap="innerHTML">
+  {% include "partials/waiting_list.html" %}
+</div>
+{% endblock %}

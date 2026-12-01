@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Fournisseur {{ supplier.name }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">{{ supplier.name }}</h1>
+  <a class="btn-ghost" href="/fournisseurs">← Fournisseurs</a>
+</div>
+{% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+<div class="card p-4 mb-6">
+  <p class="text-sm">{{ supplier.phone or '' }} {{ supplier.email or '' }} {{ supplier.address or '' }}</p>
+</div>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Nouvelle commande</h2>
+  <form method="post" action="/fournisseurs/{{ supplier.id }}/commandes" class="space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div id="lines">
+      <div class="grid grid-cols-12 gap-2 mb-2 items-end">
+        <div class="col-span-4"><label class="text-sm font-semibold">Désignation *</label><input class="input" name="label" required placeholder="Nom du médicament"></div>
+        <div class="col-span-3"><label class="text-sm">Médicament du stock</label>
+          <select class="input" name="medication_id"><option value="">— Nouveau —</option>
+            {% for m in medications %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+          </select></div>
+        <div class="col-span-2"><label class="text-sm">Quantité *</label><input class="input" type="number" min="1" name="quantity" value="10" required></div>
+        <div class="col-span-3"><label class="text-sm">Prix unitaire (FCFA) *</label><input class="input" type="number" min="0" name="unit_price" value="0" required></div>
+      </div>
+    </div>
+    <button type="button" class="btn-ghost" onclick="addLine()">+ Ajouter une ligne</button>
+    <button class="btn-primary" type="submit">Commander</button>
+  </form>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Commandes</h2>
+  {% if supplier.orders %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Lignes</th><th>Total</th><th>Statut</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for o in supplier.orders %}
+      <tr>
+        <td>{{ o.created_at.strftime('%d/%m/%Y') }}</td>
+        <td>{% for l in o.lines %}{{ l.label }} x{{ l.quantity }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+        <td>{{ o.total|fcfa }}</td>
+        <td>{{ o.status }}</td>
+        <td>
+          {% if o.status == 'commandee' %}
+          <form method="post" action="/fournisseurs/commandes/{{ o.id }}/livrer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-primary" type="submit">Marquer livrée</button>
+          </form>
+          <form method="post" action="/fournisseurs/commandes/{{ o.id }}/annuler" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Annuler</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm opacity-70">Aucune commande chez ce fournisseur.</p>{% endif %}
+</div>
+<script>
+function addLine() {
+  const first = document.querySelector('#lines > div');
+  const clone = first.cloneNode(true);
+  clone.querySelectorAll('input').forEach(el => el.value = el.name === 'quantity' ? '10' : (el.name === 'unit_price' ? '0' : ''));
+  clone.querySelectorAll('select').forEach(el => el.value = '');
+  document.getElementById('lines').appendChild(clone);
+}
+</script>
+{% endblock %}

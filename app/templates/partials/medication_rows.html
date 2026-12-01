@@ -1,0 +1,32 @@
+<table class="data">
+  <thead><tr><th>Médicament</th><th>Forme</th><th>Dosage</th><th>Prix</th><th>Quantité</th><th>Péremption</th><th>Statut</th><th>Mouvement</th></tr></thead>
+  <tbody>
+    {% for m in medications %}
+    <tr>
+      <td>{{ m.name }}</td>
+      <td>{{ m.form or '' }}</td>
+      <td>{{ m.dosage or '' }}</td>
+      <td>{{ m.price|fcfa }}</td>
+      <td>{{ m.quantity }}</td>
+      <td>{% if m.expiry_date %}{{ m.expiry_date.strftime('%d/%m/%Y') }}{% else %}—{% endif %}</td>
+      <td>{% if m.quantity <= m.alert_threshold %}<span class="badge-danger">Stock faible</span>{% else %}<span class="badge-ok">OK</span>{% endif %}</td>
+      <td>
+        <form method="post" action="/pharmacie/{{ m.id }}/mouvement" class="inline-flex gap-1">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="movement_type" value="entree">
+          <input class="input" style="width:70px" type="number" name="quantity" min="1" value="10" required>
+          <button class="btn-ghost" type="submit">Entrée</button>
+        </form>
+        <form method="post" action="/pharmacie/{{ m.id }}/mouvement" class="inline-flex gap-1">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="movement_type" value="sortie">
+          <input class="input" style="width:70px" type="number" name="quantity" min="1" value="1" required>
+          <button class="btn-ghost" type="submit">Sortie</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="opacity-70">Aucun médicament trouvé.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

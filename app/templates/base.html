@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Gestion de Clinique{% endblock %}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  :root {
+    --primary: {{ theme.theme_primary }};
+    --secondary: {{ theme.theme_secondary }};
+    --background: {{ theme.theme_background }};
+    --card: {{ theme.theme_card }};
+    --text: {{ theme.theme_text }};
+    --border: {{ theme.theme_border }};
+  }
+</style>
+</head>
+<body>
+<div class="flex min-h-screen">
+  <aside class="sidebar w-60 shrink-0 p-4 no-print">
+    <div class="flex items-center gap-2 mb-1">
+      {% if theme.clinic_logo %}<img src="/logo" alt="Logo {{ theme.clinic_name }}" class="h-10 w-10 object-contain shrink-0 rounded bg-white" onerror="this.remove()">{% endif %}
+      <div class="text-xl font-bold">{{ theme.clinic_name }}</div>
+    </div>
+    <div class="text-xs opacity-80 mb-6">Gestion de clinique</div>
+    <nav class="space-y-1 text-sm">
+      <a href="/">Tableau de bord</a>
+      <a href="/patients">Patients</a>
+      <a href="/archives">Archives</a>
+      <a href="/agenda">Agenda</a>
+      <a href="/planning">Planning</a>
+      <a href="/agenda/mois">Calendrier mensuel</a>
+      <a href="/salle-attente">Salle d'attente</a>
+      <a href="/liste-attente">Liste d'attente</a>
+      <a href="/consultations">Consultations</a>
+      <a href="/ordonnances">Ordonnance</a>
+      <a href="/laboratoire">Laboratoire</a>
+      <a href="/hospitalisation">Hospitalisation</a>
+      <a href="/soins">Soins infirmiers</a>
+      <a href="/pharmacie">Pharmacie</a>
+      <a href="/facturation">Facturation</a>
+      <a href="/cloture">Clôture de caisse</a>
+      <a href="/certificats">Certificats</a>
+      <a href="/consentements">Consentements</a>
+      <a href="/rappels">Rappels WhatsApp</a>
+      <a href="/forfaits">Forfaits de soins</a>
+      <a href="/qualite">Qualité (satisfaction)</a>
+      {% if user and user.role == 'admin' %}<a href="/interactions">Interactions médicamenteuses</a>{% endif %}
+      {% if user and user.role == 'admin' %}
+      <a href="/actes">Tarifs des actes</a>
+      <a href="/medecins">Médecins</a>
+      <a href="/fournisseurs">Fournisseurs</a>
+      <a href="/gerant">Tableau du gérant</a>
+      <a href="/rapports">Rapports</a>
+      <a href="/admin">Admin</a>
+      <a href="/admin/comptes">Comptes</a>
+      <a href="/admin/journal">Journal d'activité</a>
+      {% else %}
+      <a href="/rapports">Rapports</a>
+      {% endif %}
+      {% if user %}<a href="/mon-compte">Mon compte</a>{% endif %}
+      <a href="/aide">Aide</a>
+    </nav>
+    <div class="mt-8 text-xs opacity-80">
+      {% if user %}Connecté : {{ user.full_name }} ({{ user.role }})<br>
+      <form method="post" action="/logout" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="underline">Se déconnecter</button></form>{% endif %}
+    </div>
+  </aside>
+  <main class="flex-1 p-6">
+    <div class="topbar flex flex-wrap items-center gap-3 mb-6 no-print">
+      <div class="relative w-full sm:flex-1 sm:max-w-md order-first">
+        <form action="/recherche" method="get">
+          <input id="recherche-globale" class="input" type="search" name="q"
+                 placeholder="Rechercher partout : patient, ordonnance, facture… (Ctrl+K)"
+                 value="{{ q or '' }}" autocomplete="off"
+                 hx-get="/recherche/suggestions" hx-trigger="keyup changed delay:300ms"
+                 hx-target="#suggestions-recherche" hx-swap="innerHTML">
+        </form>
+        <div id="suggestions-recherche" class="absolute left-0 right-0 z-50"></div>
+      </div>
+      <button class="btn-ghost" onclick="document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');">Mode sombre</button>
+    </div>
+    <script>
+      if (localStorage.getItem('theme') === 'dark') { document.documentElement.classList.add('dark'); }
+      // Raccourcis clavier : N = nouveau patient, R = nouveau rendez-vous, F = facturation.
+      document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        var tag = (e.target.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        var key = (e.key || '').toLowerCase();
+        if (key === 'n') window.location.href = '/patients/nouveau';
+        else if (key === 'r') window.location.href = '/rendez-vous/nouveau';
+        else if (key === 'f') window.location.href = '/factures/nouvelle';
+      });
+      // Barre de recherche globale : Ctrl+K (ou Cmd+K) ou « / » pour y aller,
+      // Échap pour fermer les suggestions.
+      document.addEventListener('keydown', function (e) {
+        var input = document.getElementById('recherche-globale');
+        if (!input) return;
+        var key = (e.key || '').toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && key === 'k') {
+          e.preventDefault();
+          input.focus();
+          input.select();
+          return;
+        }
+        var tag = (e.target.tagName || '').toUpperCase();
+        if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+          input.focus();
+          return;
+        }
+        if (e.key === 'Escape') {
+          var dd = document.getElementById('suggestions-recherche');
+          if (dd) dd.innerHTML = '';
+          input.blur();
+        }
+      });
+      // Clic en dehors de la barre : fermer les suggestions.
+      document.addEventListener('click', function (e) {
+        var input = document.getElementById('recherche-globale');
+        var dd = document.getElementById('suggestions-recherche');
+        if (input && dd && !input.contains(e.target) && !dd.contains(e.target)) {
+          dd.innerHTML = '';
+        }
+      });
+      // Recherches récentes : au focus, barre vide -> afficher les dernières
+      // recherches de l'utilisateur (un clic relance la recherche).
+      document.addEventListener('focusin', function (e) {
+        var input = document.getElementById('recherche-globale');
+        var dd = document.getElementById('suggestions-recherche');
+        if (!input || !dd || e.target !== input) return;
+        if (input.value.trim() !== '') return;
+        fetch('/recherche/recentes').then(function (r) { return r.text(); }).then(function (html) {
+          if (document.activeElement === input && input.value.trim() === '') dd.innerHTML = html;
+        });
+      });
+    </script>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

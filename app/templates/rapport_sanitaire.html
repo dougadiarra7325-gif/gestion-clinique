@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Rapport sanitaire mensuel — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Rapport sanitaire — {{ report.month }}/{{ report.year }}</h1>
+<form method="get" action="/rapports/sanitaire" class="flex gap-3 mb-4 no-print">
+  <input class="input" type="number" name="mois" min="1" max="12" value="{{ report.month }}" style="width:100px">
+  <input class="input" type="number" name="annee" value="{{ report.year }}" style="width:120px">
+  <button class="btn-ghost" type="submit">Afficher</button>
+  <a class="btn-secondary" href="/rapports/sanitaire.pdf?annee={{ report.year }}&mois={{ report.month }}" target="_blank">Export PDF</a>
+  <a class="btn-secondary" href="/rapports/sanitaire.csv?annee={{ report.year }}&mois={{ report.month }}">Export CSV</a>
+</form>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+  <div class="card p-4"><div class="text-sm opacity-70">Consultations</div><div class="text-3xl font-bold">{{ report.consultations_count }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Nouveaux patients</div><div class="text-3xl font-bold">{{ report.new_patients }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Hospitalisations</div><div class="text-3xl font-bold">{{ report.admissions_count }}</div></div>
+  <div class="card p-4"><div class="text-sm opacity-70">Analyses</div><div class="text-3xl font-bold">{{ report.lab_count }}</div></div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Consultations par motif</h2>
+    {% if report.motifs %}
+    <ul class="text-sm space-y-1">{% for motif, count in report.motifs %}<li>{{ motif }} : <strong>{{ count }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune consultation ce mois-ci.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Diagnostics les plus fréquents</h2>
+    {% if report.diagnostics %}
+    <ul class="text-sm space-y-1">{% for diag, count in report.diagnostics %}<li>{{ diag }} : <strong>{{ count }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucun diagnostic enregistré.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Analyses par statut</h2>
+    {% if report.lab_by_status %}
+    <ul class="text-sm space-y-1">{% for status, count in report.lab_by_status.items() %}<li>{{ status }} : <strong>{{ count }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune analyse ce mois-ci.</p>{% endif %}
+  </div>
+  <div class="card p-4">
+    <h2 class="font-bold mb-2">Hospitalisations du mois</h2>
+    {% if report.admissions %}
+    <ul class="text-sm space-y-1">{% for a in report.admissions %}<li>{{ a.admitted_at.strftime('%d/%m/%Y') }} — {{ a.patient.first_name }} {{ a.patient.last_name }} (chambre {{ a.room }}, lit {{ a.bed }})</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm opacity-70">Aucune hospitalisation ce mois-ci.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

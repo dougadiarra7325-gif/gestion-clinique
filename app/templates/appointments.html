@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Agenda — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Agenda — {{ day.strftime('%d/%m/%Y') }}</h1>
+  <a class="btn-primary" href="/rendez-vous/nouveau">Créer RDV</a>
+</div>
+<form method="get" action="/agenda" class="flex gap-3 mb-4 no-print">
+  <input class="input" type="date" name="jour" value="{{ day.isoformat() }}">
+  <select class="input" name="praticien">
+    <option value="">Tous les praticiens</option>
+    {% for pr in practitioners %}
+    <option value="{{ pr.id }}" {% if praticien == pr.id %}selected{% endif %}>{{ pr.user.full_name }} ({{ pr.speciality }})</option>
+    {% endfor %}
+  </select>
+  <select class="input" name="vue">
+    <option value="jour" {% if vue == 'jour' %}selected{% endif %}>Jour</option>
+    <option value="semaine" {% if vue == 'semaine' %}selected{% endif %}>Semaine</option>
+  </select>
+  <button class="btn-ghost" type="submit">Afficher</button>
+</form>
+<div class="card p-4">
+  {% if items %}
+  <table class="data">
+    <thead><tr><th>Date / Heure</th><th>Patient</th><th>Praticien</th><th>Motif</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+      {% for a in items %}
+      <tr>
+        <td>{{ a.start_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td><a class="underline" href="/patients/{{ a.patient.id }}">{{ a.patient.first_name }} {{ a.patient.last_name }}</a>
+          {% if a.is_home_visit %}<span class="px-2 py-0.5 rounded text-xs font-bold" style="background:var(--secondary);color:#fff">À DOMICILE{% if a.travel_fee %} — {{ a.travel_fee|fcfa }}{% endif %}</span>{% endif %}
+          {% if a.is_urgent %}<span class="px-2 py-0.5 rounded text-xs font-bold" style="background:#DC2626;color:#fff">URGENT</span>{% endif %}
+        </td>
+        <td>{{ a.practitioner.user.full_name }}</td>
+        <td>{{ a.reason or '' }}{% if a.is_home_visit and a.home_address %} — {{ a.home_address }}{% endif %}</td>
+        <td>{{ a.status }}</td>
+        <td class="whitespace-nowrap">
+          <form method="post" action="/rendez-vous/{{ a.id }}/statut" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="status" onchange="this.form.submit()" class="input" style="width:auto;display:inline-block">
+              {% for s in ['planifie','confirme','en_cours','termine','annule','absent'] %}
+              <option value="{{ s }}" {% if a.status == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          <a class="underline ml-2" href="/consultations/nouveau?patient_id={{ a.patient.id }}&appointment_id={{ a.id }}">Consulter</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun rendez-vous sur cette période.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Fournisseurs — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Fournisseurs</h1>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-2">Nouveau fournisseur</h2>
+  <form method="post" action="/fournisseurs" class="flex gap-2 items-end flex-wrap">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="text-sm font-semibold">Nom *</label><input class="input" name="name" required placeholder="ex : PharmaPlus"></div>
+    <div><label class="text-sm font-semibold">Téléphone</label><input class="input" name="phone"></div>
+    <div><label class="text-sm font-semibold">Email</label><input class="input" type="email" name="email"></div>
+    <div><label class="text-sm font-semibold">Adresse</label><input class="input" name="address"></div>
+    <button class="btn-primary" type="submit">Ajouter</button>
+  </form>
+</div>
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-3">Fournisseurs</h2>
+  <table class="data">
+    <thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Commandes</th></tr></thead>
+    <tbody>
+      {% for s in suppliers %}
+      <tr>
+        <td><a class="underline" href="/fournisseurs/{{ s.id }}">{{ s.name }}</a></td>
+        <td>{{ s.phone or '—' }}</td>
+        <td>{{ s.email or '—' }}</td>
+        <td>{{ s.orders|length }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="opacity-70">Aucun fournisseur.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Dernières commandes</h2>
+  {% if orders %}
+  <table class="data">
+    <thead><tr><th>Date</th><th>Fournisseur</th><th>Total</th><th>Statut</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td>{{ o.created_at.strftime('%d/%m/%Y') }}</td>
+        <td><a class="underline" href="/fournisseurs/{{ o.supplier_id }}">{{ o.supplier.name }}</a></td>
+        <td>{{ o.total|fcfa }}</td>
+        <td>{{ o.status }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm opacity-70">Aucune commande.</p>{% endif %}
+</div>
+{% endblock %}

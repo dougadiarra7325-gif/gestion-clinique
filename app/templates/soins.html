@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Soins infirmiers — Gestion de Clinique{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold">Soins infirmiers</h1>
+  <a class="btn-primary" href="/soins/nouveau">Nouveau soin</a>
+</div>
+<div class="card p-4">
+  {% if cares %}
+  <table class="data">
+    <thead><tr><th>Date prévue</th><th>Patient</th><th>Soin</th><th>Infirmier</th><th>Statut</th><th>Notes</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for c in cares %}
+      <tr>
+        <td>{{ c.scheduled_date.strftime('%d/%m/%Y') }}</td>
+        <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
+        <td>{% if c.care_type == 'pansement' %}Pansement{% elif c.care_type == 'injection' %}Injection{% elif c.care_type == 'perfusion' %}Perfusion{% else %}Autre soin{% endif %}</td>
+        <td>{{ c.nurse or '—' }}</td>
+        <td>{% if c.status == 'fait' %}<span class="badge-ok">Fait</span>{% else %}<span class="badge-danger">À faire</span>{% endif %}</td>
+        <td>{{ c.notes or '—' }}</td>
+        <td>
+          {% if c.status == 'a_faire' %}
+          <form method="post" action="/soins/{{ c.id }}/fait" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-primary" type="submit">Marquer fait</button>
+          </form>
+          {% else %}
+          <form method="post" action="/soins/{{ c.id }}/a-faire" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-ghost" type="submit">Remettre à faire</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun soin infirmier enregistré.</p>
+  {% endif %}
+</div>
+{% endblock %}

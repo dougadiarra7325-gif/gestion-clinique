@@ -30,7 +30,7 @@
   <h2 class="font-bold mb-2">Avis récents</h2>
   <ul class="text-sm space-y-2">
     {% for s in dashboard.surveys|sort(attribute='created_at', reverse=true) %}
-    <li>{{ s.created_at.strftime('%d/%m/%Y') }} — {{ s.patient.first_name }} {{ s.patient.last_name }} — {{ s.rating }} / 5{% if s.comment %} : « {{ s.comment }} »{% endif %}</li>
+    <li>{{ s.created_at.strftime('%d/%m/%Y') }} — {{ s.patient.first_name }} {{ s.patient.last_name }} — {{ s.rating }} / 5{% if s.comment %} : « {{ s.comment }} »{% endif %}{% if user.role == 'admin' %} — <a class="underline" style="color:#DC2626" href="/supprimer/satisfaction/{{ s.id }}">Supprimer</a>{% endif %}</li>
     {% endfor %}
   </ul>
 </div>

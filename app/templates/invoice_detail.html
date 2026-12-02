@@ -5,6 +5,7 @@
   <h1 class="text-2xl font-bold">Facture {{ invoice.number }}</h1>
   <div class="flex gap-2 no-print">
     <a class="btn-ghost" href="/factures/{{ invoice.id }}/pdf" target="_blank">Exporter PDF</a>
+    {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/supprimer/facture/{{ invoice.id }}">Supprimer</a>{% endif %}
     {% if invoice.status != 'annulee' %}
     <form method="post" action="/factures/{{ invoice.id }}/annuler">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

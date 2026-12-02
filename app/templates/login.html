@@ -4,35 +4,102 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connexion — Gestion de Clinique</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Ressources locales uniquement : la page de connexion doit s'afficher
+     correctement même sans internet (l'ancien CDN Tailwind laissait les
+     champs sans cadre ni alignement quand le réseau ne répondait pas). -->
+<script src="/static/tailwind.js"></script>
 <link rel="stylesheet" href="/static/style.css">
+<style>
+  :root {
+    --primary: {{ theme.theme_primary }};
+    --secondary: {{ theme.theme_secondary }};
+    --background: {{ theme.theme_background }};
+    --card: {{ theme.theme_card }};
+    --text: {{ theme.theme_text }};
+    --border: {{ theme.theme_border }};
+  }
+  html.dark {
+    --primary: {{ theme.dark_primary }};
+    --secondary: {{ theme.dark_secondary }};
+  }
+  /* Cadre de la page de connexion : ne dépend pas de Tailwind, pour que
+     les champs restent bien cadrés même si le script ne se charge pas. */
+  .login-page { min-height: 100vh; display: flex; align-items: center;
+    justify-content: center; padding: 1rem;
+    background: var(--background); color: var(--text); }
+  .login-card { background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 2rem; width: 100%; max-width: 24rem;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08); }
+  .login-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem;
+    color: var(--primary); font-family: 'Sora', system-ui, sans-serif; }
+  .login-subtitle { font-size: 0.875rem; opacity: 0.7; margin-bottom: 1.5rem; }
+  .login-field { display: block; width: 100%; box-sizing: border-box;
+    border: 1.5px solid var(--border); border-radius: 0.5rem;
+    padding: 0.6rem 0.75rem; background: var(--card); color: var(--text);
+    font-size: 1rem; line-height: 1.4; }
+  .login-field:focus { outline: 2px solid var(--primary);
+    outline-offset: 0; border-color: var(--primary); }
+  .login-label { display: block; font-size: 0.875rem; font-weight: 600;
+    margin-bottom: 0.35rem; }
+  .login-row { margin-bottom: 1rem; }
+  .login-password { position: relative; width: 100%; }
+  .login-password .login-field { padding-right: 2.5rem; }
+  .login-eye { position: absolute; right: 0.4rem; top: 50%;
+    transform: translateY(-50%); background: none; border: none;
+    cursor: pointer; padding: 0.25rem; color: var(--text); opacity: 0.6;
+    line-height: 0; }
+  .login-eye:hover { opacity: 1; }
+  .login-submit { display: block; width: 100%; box-sizing: border-box;
+    background: var(--primary); color: #fff; border: none;
+    border-radius: 0.5rem; padding: 0.6rem 1rem; font-weight: 600;
+    font-size: 1rem; cursor: pointer; }
+  html.dark .login-submit { color: #06222b; }
+  .login-submit:hover { filter: brightness(1.1); }
+  .login-error { margin-bottom: 1rem; padding: 0.75rem; border-radius: 0.5rem;
+    background: #FEE2E2; color: #B91C1C; font-size: 0.875rem; }
+  .login-help { font-size: 0.75rem; opacity: 0.7; margin-top: 1rem; }
+  .login-foot { font-size: 0.75rem; opacity: 0.6; margin-top: 1.5rem; }
+</style>
+<script>
+  // Thème sombre : choix enregistré, sinon celui du système (comme dans
+  // le reste de l'application).
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (!t) {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      if (t === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
-<div class="min-h-screen flex items-center justify-center p-4">
-  <div class="card p-8 w-full max-w-sm">
-    {% if theme.clinic_logo %}<img src="/logo" alt="Logo {{ theme.clinic_name }}" class="h-16 w-16 object-contain mb-3" onerror="this.remove()">{% endif %}
-    <h1 class="text-2xl font-bold mb-1" style="color: var(--primary)">{{ theme.clinic_name }}</h1>
-    <p class="text-sm opacity-70 mb-6">Gestion de clinique — connexion</p>
-    {% if error %}<div class="mb-4 p-3 rounded" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
-    <form method="post" action="/login" class="space-y-4">
-      <div>
-        <label class="text-sm font-semibold">Nom d'utilisateur ou e-mail</label>
-        <input class="input" type="text" name="username" required autofocus placeholder="Ex: admin ou admin@clinique.local">
+<div class="login-page">
+  <div class="login-card">
+    {% if theme.clinic_logo %}<img src="/logo" alt="Logo {{ theme.clinic_name }}" style="height:4rem;width:4rem;object-fit:contain;margin-bottom:0.75rem" onerror="this.remove()">{% endif %}
+    <h1 class="login-title">{{ theme.clinic_name }}</h1>
+    <p class="login-subtitle">Gestion de clinique — connexion</p>
+    {% if error %}<div class="login-error">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <div class="login-row">
+        <label class="login-label" for="username">Nom d'utilisateur ou e-mail</label>
+        <input class="login-field" type="text" name="username" id="username" required autofocus placeholder="Ex: admin ou admin@clinique.local">
       </div>
-      <div>
-        <label class="text-sm font-semibold">Mot de passe</label>
-        <div style="position:relative">
-          <input class="input" type="password" name="password" id="password" required style="padding-right:2.5rem">
-          <button type="button" id="toggle-password" aria-label="Afficher le mot de passe" title="Afficher le mot de passe" style="position:absolute;right:.4rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;padding:.25rem;color:var(--text);opacity:.6;line-height:0">
+      <div class="login-row">
+        <label class="login-label" for="password">Mot de passe</label>
+        <div class="login-password">
+          <input class="login-field" type="password" name="password" id="password" required>
+          <button type="button" id="toggle-password" class="login-eye" aria-label="Afficher le mot de passe" title="Afficher le mot de passe">
             <svg id="eye-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             <svg id="eye-closed" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
           </button>
         </div>
       </div>
-      <button class="btn-primary w-full" type="submit">Se connecter</button>
+      <button class="login-submit" type="submit">Se connecter</button>
     </form>
-    <p class="text-xs opacity-70 mt-4">Première connexion&nbsp;? L'administrateur de la clinique vous donne votre nom d'utilisateur et votre mot de passe temporaire, en personne. Mot de passe oublié&nbsp;? C'est aussi l'administrateur qui vous en donne un nouveau&nbsp;: l'application ne peut pas envoyer d'e-mail.</p>
-    <p class="text-xs opacity-60 mt-6">Application locale — vos données restent sur cet ordinateur.</p>
+    <p class="login-help">Première connexion&nbsp;? L'administrateur de la clinique vous donne votre nom d'utilisateur et votre mot de passe temporaire, en personne. Mot de passe oublié&nbsp;? C'est aussi l'administrateur qui vous en donne un nouveau&nbsp;: l'application ne peut pas envoyer d'e-mail.</p>
+    <p class="login-foot">Application locale — vos données restent sur cet ordinateur.</p>
   </div>
 </div>
 <script>

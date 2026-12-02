@@ -23,6 +23,7 @@ from app.routers import (
     hospitalisation, interactions, invoices, laboratoire, liste_attente,
     medecins, modeles, patients, pharmacy, planning, prescriptions, rappels,
     recherche, recurrents, reports, salle_attente, satisfaction, soins,
+    suppression,
 )
 
 @asynccontextmanager
@@ -90,6 +91,7 @@ app.include_router(forfaits.router)
 app.include_router(archives.router)
 app.include_router(interactions.router)
 app.include_router(satisfaction.router)
+app.include_router(suppression.router)
 
 # CSP de base. Les scripts/fonctions en ligne restent autorisés
 # ('unsafe-inline') car l'interface utilise de petits scripts en ligne :

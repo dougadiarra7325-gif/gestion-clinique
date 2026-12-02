@@ -364,7 +364,8 @@ class PrescriptionLine(TimestampMixin, Base):
 
 
 class Invoice(TimestampMixin, Base):
-    """Facture (numérotation auto FAC-000001). Une facture payée ne se supprime pas."""
+    """Facture (numérotation auto FAC-000001). Suppression en cascade
+    (lignes + paiements + avoirs) par l'administrateur, journalisée."""
 
     __tablename__ = "invoices"
 

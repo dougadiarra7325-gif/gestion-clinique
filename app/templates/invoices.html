@@ -17,7 +17,7 @@
         <td>{{ paid[inv.id]|fcfa }}</td>
         <td>{{ inv.status }}</td>
         <td>{{ inv.created_at.strftime('%d/%m/%Y') }}</td>
-        <td><a class="underline" href="/factures/{{ inv.id }}">Ouvrir</a></td>
+        <td><a class="underline" href="/factures/{{ inv.id }}">Ouvrir</a>{% if user.role == 'admin' %} · <a class="underline" style="color:#DC2626" href="/supprimer/facture/{{ inv.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% else %}
       <tr><td colspan="7" class="opacity-70">Aucune facture.</td></tr>

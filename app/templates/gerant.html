@@ -41,7 +41,7 @@
     {% if summary.expenses %}
     <ul class="text-sm space-y-1">
       {% for e in summary.expenses %}
-      <li>{{ e.date.strftime('%d/%m/%Y') }} — {{ e.label }} : {{ e.amount|fcfa }}{% if e.category %} ({{ e.category }}){% endif %}</li>
+      <li>{{ e.date.strftime('%d/%m/%Y') }} — {{ e.label }} : {{ e.amount|fcfa }}{% if e.category %} ({{ e.category }}){% endif %}{% if user.role == 'admin' %} — <a class="underline" style="color:#DC2626" href="/supprimer/charge/{{ e.id }}">Supprimer</a>{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}<p class="text-sm opacity-70">Aucune charge ce mois.</p>{% endif %}

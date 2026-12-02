@@ -30,6 +30,7 @@
             <button class="btn-ghost" type="submit">Terminer</button>
           </form>
           {% endif %}
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/rendez-vous/{{ a.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% endfor %}

@@ -16,7 +16,7 @@
         <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
         <td>{{ c.motif }}</td>
         <td>{{ c.diagnosis or '' }}</td>
-        <td><a class="underline" href="/consultations/{{ c.id }}">Ouvrir</a></td>
+        <td><a class="underline" href="/consultations/{{ c.id }}">Ouvrir</a>{% if user.role == 'admin' %} · <a class="underline" style="color:#DC2626" href="/supprimer/consultation/{{ c.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

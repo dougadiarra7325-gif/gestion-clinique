@@ -52,6 +52,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn-ghost" type="submit">Retirer</button>
           </form>
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/attente/{{ e.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% endfor %}

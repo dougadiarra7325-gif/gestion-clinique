@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import THEME_DEFAULTS
 from app.models import Setting
 from app.security import COOKIE_NAME, decode_access_token
+from app.services.themes import variantes_sombres
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -38,6 +39,9 @@ def get_theme(db: Session) -> dict:
     for setting in db.query(Setting).all():
         if setting.key in theme:
             theme[setting.key] = setting.value or theme[setting.key]
+    # Variantes sombres : accents éclaircis pour rester lisibles et beaux
+    # en mode sombre (calculées côté serveur, voir app/services/themes.py).
+    theme.update(variantes_sombres(theme))
     theme["clinic_logo"] = None
     logo_setting = db.query(Setting).filter(
         Setting.key == "clinic_logo").first()

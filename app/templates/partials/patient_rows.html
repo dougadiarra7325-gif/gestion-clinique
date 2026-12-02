@@ -4,7 +4,7 @@
   <td>{{ p.first_name }} {{ p.last_name }}</td>
   <td>{{ p.phone or '' }}</td>
   <td>{{ p.blood_group or '' }}</td>
-  <td><a class="underline" href="/patients/{{ p.id }}">Dossier</a></td>
+  <td><a class="underline" href="/patients/{{ p.id }}">Dossier</a>{% if user.role == 'admin' %} · <a class="underline" style="color:#DC2626" href="/supprimer/patient/{{ p.id }}">Supprimer</a>{% endif %}</td>
 </tr>
 {% else %}
 <tr><td colspan="5" class="opacity-70">Aucun patient trouvé.</td></tr>

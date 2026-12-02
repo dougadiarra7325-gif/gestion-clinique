@@ -20,6 +20,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn-ghost" type="submit">{% if pr.is_active %}Désactiver{% else %}Activer{% endif %}</button>
           </form>
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/medecin/{{ pr.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% else %}
@@ -50,7 +51,7 @@
     {% if leaves %}
     <ul class="text-sm space-y-1">
       {% for l in leaves %}
-      <li>{{ l.practitioner.user.full_name }} — du {{ l.start_date.strftime('%d/%m/%Y') }} au {{ l.end_date.strftime('%d/%m/%Y') }}{% if l.reason %} ({{ l.reason }}){% endif %}</li>
+      <li>{{ l.practitioner.user.full_name }} — du {{ l.start_date.strftime('%d/%m/%Y') }} au {{ l.end_date.strftime('%d/%m/%Y') }}{% if l.reason %} ({{ l.reason }}){% endif %}{% if user.role == 'admin' %} — <a class="underline" style="color:#DC2626" href="/supprimer/conge-praticien/{{ l.id }}">Supprimer</a>{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}<p class="text-sm opacity-70">Aucun congé enregistré.</p>{% endif %}

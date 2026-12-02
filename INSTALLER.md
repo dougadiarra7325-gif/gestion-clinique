@@ -2,12 +2,12 @@
 
 ## Méthode recommandée : l'installateur (comme VS Code)
 
-Le fichier `Gestion-Clinique-Setup-v1.0.4.exe` est un vrai
+Le fichier `Gestion-Clinique-Setup-v1.0.5.exe` est un vrai
 installateur Windows : assistant d'installation, icône sur le bureau,
 raccourci dans le menu Démarrer, désinstallation propre depuis les
 Paramètres Windows.
 
-1. Téléchargez `Gestion-Clinique-Setup-v1.0.4.exe` depuis la page de
+1. Téléchargez `Gestion-Clinique-Setup-v1.0.5.exe` depuis la page de
    téléchargement (GitHub, section Releases).
 2. Double-cliquez dessus. Si Windows affiche « Windows a protégé votre
    ordinateur » (SmartScreen, parce que l'installateur n'est pas signé),
@@ -35,7 +35,7 @@ bas).
 
 ## Méthode alternative : le zip
 
-Le fichier `Gestion-Clinique-v1.0.4-windows.zip` contient le logiciel
+Le fichier `Gestion-Clinique-v1.0.5-windows.zip` contient le logiciel
 complet, sans installateur.
 
 1. Dézippez le fichier (clic droit → « Extraire tout ») dans un
@@ -94,7 +94,10 @@ Toutes les données sont dans le dossier du programme :
   clinique.
 - `backups/` et `Sauvegardes/` : les copies de sauvegarde. Une sauvegarde
   est faite automatiquement à chaque fermeture de l'application. Rien
-  n'y est jamais effacé.
+  n'y est jamais effacé. Depuis la v1.0.5, chaque sauvegarde est un
+  dossier normal daté (ex. `sauvegarde-2026-12-01_23-45/clinique.db`)
+  : on peut l'ouvrir comme un dossier ordinaire ; les anciens zip
+  restent utilisables.
 - Si vous branchez une clé USB, une copie de sauvegarde y est faite
   aussi, automatiquement.
 

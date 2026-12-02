@@ -1,10 +1,12 @@
-"""Tests de la sauvegarde automatique (fermeture + clé USB).
+"""Tests de la sauvegarde automatique (fermeture + clé USB) — v1.0.5.
 
-- Zip daté dans ./Sauvegardes/ (base + logo), rien n'est jamais effacé.
+- Dossier daté dans ./Sauvegardes/ (base clinique.db + logo), rien n'est
+  jamais effacé ; les anciens zip restent listés et restaurables.
 - Copie sur clé USB quand un lecteur amovible est branché, rien sinon.
 - Restauration depuis Réglages (copie de sécurité préalable), rôles, CSRF.
 - Interrupteur d'activation et dossier clé USB dans Réglages.
 """
+import io
 import sqlite3
 import zipfile
 
@@ -54,30 +56,38 @@ def _login(client, username, password):
     return client
 
 
-# ------------------------------------------------------------------ 1 zip auto
-def test_do_auto_backup_creates_dated_zip(tmp_path, monkeypatch):
-    """Zip sauvegarde-AAAA-MM-JJ_HH-MM-SS.zip dans ./Sauvegardes/."""
+# ------------------------------------------------------------------ 1 dossier auto
+def test_do_auto_backup_creates_dated_folder(tmp_path, monkeypatch):
+    """Dossier sauvegarde-AAAA-MM-JJ_HH-MM dans ./Sauvegardes/."""
     _, data_dir, auto_dir = _setup_backup(monkeypatch, tmp_path)
     (data_dir / "logo.png").write_bytes(b"\x89PNG faux logo")
-    zip_path = backup_service.do_auto_backup()
-    assert zip_path.exists()
-    assert zip_path.parent == auto_dir
-    assert zip_path.name.startswith("sauvegarde-")
-    assert zip_path.name.endswith(".zip")
-    names = zipfile.ZipFile(zip_path).namelist()
-    sqlite_names = [n for n in names if n.endswith(".sqlite")]
-    assert len(sqlite_names) == 1
-    assert "logo.png" in names
-    # Le .sqlite interne est une base valide, avec les données.
-    import io
-
-    content = zipfile.ZipFile(zip_path).read(sqlite_names[0])
-    check = tmp_path / "check.db"
-    check.write_bytes(content)
-    conn = sqlite3.connect(str(check))
+    dossier = backup_service.do_auto_backup()
+    assert dossier.is_dir()
+    assert dossier.parent == auto_dir
+    assert dossier.name.startswith("sauvegarde-")
+    assert (dossier / "clinique.db").is_file()
+    assert (dossier / "logo.png").is_file()
+    # La base dans le dossier est valide, avec les données.
+    conn = sqlite3.connect(str(dossier / "clinique.db"))
     rows = conn.execute("SELECT nom FROM patients").fetchall()
     conn.close()
     assert rows == [("Aïcha",)]
+
+
+def test_old_zip_still_listed(tmp_path, monkeypatch):
+    """Un ancien zip reste listé à côté des nouveaux dossiers."""
+    import os
+    import time
+
+    _, _, auto_dir = _setup_backup(monkeypatch, tmp_path)
+    auto_dir.mkdir(parents=True, exist_ok=True)
+    vieux = auto_dir / "sauvegarde-20261130-210000.zip"
+    vieux.write_bytes(b"PK")
+    vieux_mtime = time.time() - 3600
+    os.utime(vieux, (vieux_mtime, vieux_mtime))
+    dossier = backup_service.do_auto_backup()
+    listed = backup_service.list_auto_backups()
+    assert [p.name for p in listed] == [dossier.name, vieux.name]
 
 
 def test_three_backups_all_kept_nothing_deleted(tmp_path, monkeypatch):
@@ -233,15 +243,17 @@ def test_toggle_auto_backup_setting(db_session, auth_client):
 
 def test_download_auto_backup(tmp_path, monkeypatch,
                               db_session, auth_client):
-    """Téléchargement d'une sauvegarde automatique listée."""
+    """Téléchargement d'une sauvegarde automatique listée (dossier zippé)."""
     _, _, auto_dir = _setup_backup(
         monkeypatch, tmp_path, db_path=_fixture_db_path(db_session))
-    zip_path = backup_service.do_auto_backup()
+    dossier = backup_service.do_auto_backup()
     response = auth_client.get(
-        f"/admin/sauvegardes/{zip_path.name}/telecharger")
+        f"/admin/sauvegardes/{dossier.name}/telecharger")
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/zip"
     assert response.content[:2] == b"PK"
+    assert zipfile.ZipFile(io.BytesIO(response.content)).namelist() == [
+        "clinique.db"]
 
 
 # ------------------------------------------------------------------ 5 restauration

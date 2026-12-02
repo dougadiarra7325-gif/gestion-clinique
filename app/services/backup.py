@@ -1,13 +1,25 @@
-"""Service Sauvegarde : copie .backup SQLite + archive zippée horodatée.
+"""Service Sauvegarde : dossier normal daté (plus de zip) — v1.0.5.
 
-Deux types de sauvegardes :
-- manuelle (« Sauvegarder maintenant ») : zip « clinique-… » dans ./backups/ ;
-- automatique (à chaque fermeture de l'application) : zip « sauvegarde-… »
-  dans ./Sauvegardes/, plus une copie sur la clé USB quand elle est branchée.
+Deux types de sauvegardes, toutes deux des DOSSIERS datés :
+- manuelle (« Sauvegarder maintenant ») : dossier « sauvegarde-… »
+  dans ./backups/ ;
+- automatique (à chaque fermeture de l'application) : dossier
+  « sauvegarde-… » dans ./Sauvegardes/, plus une copie du même dossier
+  sur la clé USB quand elle est branchée.
+
+Contenu d'un dossier de sauvegarde : la base (clinique.db, copie faite
+avec l'API de sauvegarde SQLite, sûre pendant que l'application tourne)
+et le logo de la clinique quand il existe.
+
+Compatibilité : les anciennes archives .zip restent listées et
+restaurables (même validation qu'avant : un seul fichier .sqlite,
+pas de Zip Slip). Le téléchargement d'un dossier zippe son contenu à
+la volée pour donner un seul fichier à enregistrer.
 
 RIEN N'EST JAMAIS EFFACÉ : aucune rotation, aucune suppression automatique
 des anciennes sauvegardes. Le dossier grossit avec le temps, c'est voulu.
 """
+import io
 import os
 import re
 import shutil
@@ -26,9 +38,12 @@ from app.config import (
 
 LOGO_NAMES = ("logo.png", "logo.jpg", "logo.jpeg")
 
+# Nom du fichier de base à l'intérieur d'un dossier de sauvegarde.
+DB_FILENAME = "clinique.db"
+
 
 def _unique_path(path: Path) -> Path:
-    """Évite d'écraser un fichier existant (deux sauvegardes la même seconde).
+    """Évite d'écraser un dossier ou fichier existant (même minute).
 
     Ajoute -2, -3… au nom tant que le chemin existe déjà.
     """
@@ -43,71 +58,90 @@ def _unique_path(path: Path) -> Path:
         index += 1
 
 
-def _create_backup_zip(dest_dir: Path, prefix: str) -> Path:
-    """Crée le zip de sauvegarde : copie .backup SQLite + logo éventuel.
+def _create_backup_dossier(dest_dir: Path) -> Path:
+    """Crée le dossier de sauvegarde : copie SQLite + logo éventuel.
 
-    Le fichier .sqlite interne porte le même préfixe et le même horodatage
-    que le zip. Retourne le chemin du fichier zip créé.
+    Nom : sauvegarde-AAAA-MM-JJ_HH-MM (ex. sauvegarde-2026-12-01_23-45).
+    Retourne le chemin du dossier créé.
     """
     dest_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    zip_path = _unique_path(dest_dir / f"{prefix}-{stamp}.zip")
-    tmp_path = _unique_path(dest_dir / f"{prefix}-{stamp}.sqlite")
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M")
+    folder = _unique_path(dest_dir / f"sauvegarde-{stamp}")
+    folder.mkdir(parents=True)
 
+    db_target = folder / DB_FILENAME
     source = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
-    dest = sqlite3.connect(str(tmp_path))
+    dest = sqlite3.connect(str(db_target))
     try:
         source.backup(dest)
     finally:
         source.close()
         dest.close()
 
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(tmp_path, arcname=tmp_path.name)
-        for logo_name in LOGO_NAMES:
-            logo_path = DATA_DIR / logo_name
-            if logo_path.is_file():
-                zf.write(logo_path, arcname=logo_name)
-    tmp_path.unlink(missing_ok=True)
-    return zip_path
+    for logo_name in LOGO_NAMES:
+        logo_path = DATA_DIR / logo_name
+        if logo_path.is_file():
+            shutil.copy2(logo_path, folder / logo_name)
+    return folder
 
 
 def do_backup() -> Path:
-    """Sauvegarde manuelle : zip horodaté dans ./backups/.
+    """Sauvegarde manuelle : dossier daté dans ./backups/.
 
     Le logo de la clinique (data/logo.png ou logo.jpg) est inclus dans
-    l'archive quand il existe, pour être restauré avec l'application.
-    Retourne le chemin du fichier zip créé.
+    le dossier quand il existe, pour être restauré avec l'application.
+    Retourne le chemin du dossier créé.
     """
-    return _create_backup_zip(BACKUPS_DIR, "clinique")
+    return _create_backup_dossier(BACKUPS_DIR)
 
 
 def do_auto_backup() -> Path:
-    """Sauvegarde automatique de fermeture : zip horodaté dans ./Sauvegardes/.
+    """Sauvegarde automatique de fermeture : dossier daté dans ./Sauvegardes/.
 
-    Nom : sauvegarde-AAAA-MM-JJ_HH-MM-SS.zip (contenu identique à la
+    Nom : sauvegarde-AAAA-MM-JJ_HH-MM (contenu identique à la
     sauvegarde manuelle : base + logo). Rien n'est jamais effacé ici.
-    Retourne le chemin du fichier zip créé.
+    Retourne le chemin du dossier créé.
     """
-    return _create_backup_zip(AUTO_BACKUPS_DIR, "sauvegarde")
+    return _create_backup_dossier(AUTO_BACKUPS_DIR)
+
+
+def backup_size(path: Path) -> int:
+    """Taille en octets d'une sauvegarde (dossier : somme des fichiers)."""
+    if path.is_dir():
+        return sum(
+            p.stat().st_size for p in path.rglob("*") if p.is_file()
+        )
+    return path.stat().st_size
+
+
+def _is_backup_entry(path: Path, manual: bool = False) -> bool:
+    """Une entrée de sauvegarde : dossier « sauvegarde-… » ou ancien zip."""
+    if path.is_dir():
+        return path.name.startswith("sauvegarde-")
+    if path.is_file() and path.suffix.lower() == ".zip":
+        return path.name.startswith("sauvegarde-") or (
+            manual and path.name.startswith("clinique-")
+        )
+    return False
+
+
+def _list_entries(directory: Path, manual: bool = False) -> list[Path]:
+    """Sauvegardes d'un dossier (dossiers neufs + anciens zip), récentes d'abord."""
+    if not directory.exists():
+        return []
+    entries = [p for p in directory.iterdir() if _is_backup_entry(p, manual)]
+    return sorted(
+        entries, key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
 
 
 def list_backups() -> list[Path]:
     """Liste les sauvegardes manuelles existantes (plus récentes d'abord)."""
-    if not BACKUPS_DIR.exists():
-        return []
-    return sorted(
-        BACKUPS_DIR.glob("clinique-*.zip"),
-        key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
+    return _list_entries(BACKUPS_DIR, manual=True)
 
 
 def list_auto_backups() -> list[Path]:
     """Liste les sauvegardes automatiques (plus récentes d'abord)."""
-    if not AUTO_BACKUPS_DIR.exists():
-        return []
-    return sorted(
-        AUTO_BACKUPS_DIR.glob("sauvegarde-*.zip"),
-        key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
+    return _list_entries(AUTO_BACKUPS_DIR, manual=False)
 
 
 def copy_to_usb(destination: str) -> Path:
@@ -115,15 +149,25 @@ def copy_to_usb(destination: str) -> Path:
 
     Le dossier de destination doit exister (ex : E:\\ sous Windows,
     /media/usb sous Linux). Une sauvegarde fraîche est créée si aucune
-    n'existe. Retourne le chemin du fichier copié.
+    n'existe. Retourne le chemin de la copie (dossier ou zip).
     """
     dest_dir = Path(destination).expanduser()
     if not dest_dir.is_dir():
         raise ValueError("Le dossier de destination n'existe pas : vérifiez la clé USB.")
     backups = list_backups()
-    zip_path = backups[0] if backups else do_backup()
-    target = dest_dir / zip_path.name
-    shutil.copy2(zip_path, target)
+    entry = backups[0] if backups else do_backup()
+    return _copy_entry_to(entry, dest_dir)
+
+
+def _copy_entry_to(entry: Path, dest_dir: Path) -> Path:
+    """Copie une sauvegarde (dossier ou zip) dans un dossier de destination."""
+    target = dest_dir / entry.name
+    if entry.is_dir():
+        target = _unique_path(target)
+        shutil.copytree(entry, target)
+    else:
+        target = _unique_path(target)
+        shutil.copy2(entry, target)
     return target
 
 
@@ -154,12 +198,12 @@ def detect_removable_drives() -> list[Path]:
         return []
 
 
-def copy_zip_to_usb(zip_path: Path, usb_dir: str | None = None) -> Path | None:
-    """Copie un zip de sauvegarde dans le dossier « Sauvegardes Clinique ».
+def copy_backup_to_usb(entry: Path, usb_dir: str | None = None) -> Path | None:
+    """Copie une sauvegarde (dossier ou zip) dans le dossier « Sauvegardes Clinique ».
 
     Si usb_dir est indiqué (Réglages), il est utilisé comme dossier de la
     clé ; sinon le premier lecteur amovible détecté est utilisé. Retourne
-    le chemin du fichier copié, ou None si aucune clé n'est branchée.
+    le chemin de la copie, ou None si aucune clé n'est branchée.
     """
     if usb_dir:
         root = Path(usb_dir).expanduser()
@@ -172,9 +216,28 @@ def copy_zip_to_usb(zip_path: Path, usb_dir: str | None = None) -> Path | None:
         root = drives[0]
     target_dir = root / USB_BACKUP_FOLDER
     target_dir.mkdir(parents=True, exist_ok=True)
-    target = target_dir / zip_path.name
-    shutil.copy2(zip_path, target)
-    return target
+    return _copy_entry_to(entry, target_dir)
+
+
+# Ancien nom (zip) gardé pour compatibilité : la fonction copie désormais
+# un dossier ou un zip, selon la sauvegarde.
+copy_zip_to_usb = copy_backup_to_usb
+
+
+def zip_backup_for_download(entry: Path) -> tuple[bytes, str]:
+    """Contenu à télécharger pour une sauvegarde.
+
+    Un dossier est zippé à la volée (clinique.db + logo) ; un ancien zip
+    est renvoyé tel quel. Retourne (contenu, nom du fichier à télécharger).
+    """
+    if entry.is_dir():
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+            for child in sorted(entry.iterdir()):
+                if child.is_file():
+                    zf.write(child, arcname=child.name)
+        return buffer.getvalue(), f"{entry.name}.zip"
+    return entry.read_bytes(), entry.name
 
 
 def _remove_wal_files() -> None:
@@ -211,19 +274,43 @@ def _checkpoint_db() -> None:
         pass
 
 
-def restore_backup(zip_path: Path) -> None:
-    """Restaure une sauvegarde : remplace la base actuelle par celle du zip.
+def _restore_backup_dossier(folder: Path) -> None:
+    """Restaure un dossier de sauvegarde : copie clinique.db (+ logo).
+
+    Le dossier doit contenir clinique.db (et éventuellement le logo).
+    Aucun autre fichier n'est lu : un dossier piégé ne peut pas écrire
+    ailleurs sur le disque.
+    """
+    db_file = folder / DB_FILENAME
+    if not db_file.is_file():
+        raise ValueError(
+            "Dossier de sauvegarde invalide (clinique.db introuvable).")
+    # Vérifie que c'est bien une base SQLite lisible avant de remplacer.
+    probe = sqlite3.connect(f"file:{db_file}?mode=ro", uri=True)
+    try:
+        row = probe.execute("PRAGMA integrity_check").fetchone()
+        if not row or row[0] != "ok":
+            raise ValueError("Base de sauvegarde illisible (intégrité en échec).")
+    finally:
+        probe.close()
+    _checkpoint_db()
+    _remove_wal_files()
+    shutil.copyfile(db_file, DB_PATH)
+    _remove_wal_files()
+    for logo_name in LOGO_NAMES:
+        logo_file = folder / logo_name
+        if logo_file.is_file():
+            shutil.copy2(logo_file, DATA_DIR / logo_name)
+
+
+def _restore_backup_zip(zip_path: Path) -> None:
+    """Restaure une ancienne archive .zip (compatibilité).
 
     Durcissement : l'archive doit contenir exactement un fichier .sqlite,
     sans chemin, extrait dans ./backups/ (vérification du chemin résolu).
     Un logo (logo.png / logo.jpg / logo.jpeg) peut aussi être présent : il
     est restauré dans data/. Sans ces contrôles, une archive piégée pouvait
     écrire un fichier n'importe où sur le disque (Zip Slip).
-
-    Journal WAL : avant de remplacer le fichier, le journal est vidé
-    dans la base (checkpoint) puis ses fichiers sont supprimés, et ils
-    le sont à nouveau après la copie — sinon un journal orphelin
-    rejouerait les transactions post-sauvegarde au redémarrage.
     """
     with zipfile.ZipFile(zip_path, "r") as zf:
         names = zf.namelist()
@@ -251,14 +338,30 @@ def restore_backup(zip_path: Path) -> None:
     extracted.unlink(missing_ok=True)
 
 
+def restore_backup(entry: Path) -> None:
+    """Restaure une sauvegarde : dossier daté ou ancien zip.
+
+    Journal WAL : avant de remplacer le fichier, le journal est vidé
+    dans la base (checkpoint) puis ses fichiers sont supprimés, et ils
+    le sont à nouveau après la copie — sinon un journal orphelin
+    rejouerait les transactions post-sauvegarde au redémarrage.
+    """
+    if entry.is_dir():
+        _restore_backup_dossier(entry)
+    elif entry.is_file() and entry.suffix.lower() == ".zip":
+        _restore_backup_zip(entry)
+    else:
+        raise ValueError("Sauvegarde invalide (dossier daté ou archive .zip attendu).")
+
+
 # ------------------------------------------- Restauration automatique (démarrage)
-# À chaque fermeture, une sauvegarde datée va dans ./Sauvegardes/ (et sur
-# la clé USB). Au démarrage, si la base est absente ou illisible, la
+# À chaque fermeture, un dossier de sauvegarde daté va dans ./Sauvegardes/
+# (et sur la clé USB). Au démarrage, si la base est absente ou illisible, la
 # dernière sauvegarde est restaurée toute seule — sans choisir de fichier.
 # Une base existante et lisible n'est JAMAIS écrasée, même si elle est vide.
 
 SETTING_LAST_RESTORE_AT = "last_auto_restore_at"    # ISO de la restauration
-SETTING_LAST_RESTORE_FILE = "last_auto_restore_file"  # nom du zip restauré
+SETTING_LAST_RESTORE_FILE = "last_auto_restore_file"  # nom du dossier/zip restauré
 
 
 def read_usb_dir_file() -> str:
@@ -315,9 +418,10 @@ def db_is_readable() -> bool:
 def find_latest_auto_backup(usb_dir: str | None = None) -> tuple[Path, str] | None:
     """Dernière sauvegarde automatique : dossier local, sinon clé USB.
 
-    D'abord ./Sauvegardes/ (la plus récente). Sinon, la clé USB : dossier
-    configuré (paramètre, puis fichier miroir dans data/) ou lecteurs
-    amovibles détectés, dans le dossier « Sauvegardes Clinique ».
+    D'abord ./Sauvegardes/ (la plus récente, dossier ou ancien zip).
+    Sinon, la clé USB : dossier configuré (paramètre, puis fichier miroir
+    dans data/) ou lecteurs amovibles détectés, dans le dossier
+    « Sauvegardes Clinique ».
     Retourne (chemin, « locale » | « usb ») ou None.
     """
     local = list_auto_backups()
@@ -337,10 +441,9 @@ def find_latest_auto_backup(usb_dir: str | None = None) -> tuple[Path, str] | No
         folder = root / USB_BACKUP_FOLDER
         if not folder.is_dir():
             continue
-        zips = sorted(folder.glob("sauvegarde-*.zip"),
-                      key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
-        if zips:
-            return zips[0], "usb"
+        entries = _list_entries(folder, manual=False)
+        if entries:
+            return entries[0], "usb"
     return None
 
 
@@ -350,20 +453,20 @@ def maybe_auto_restore(usb_dir: str | None = None) -> dict:
     - Base existante et lisible : ne rien faire (jamais écraser les données,
       même si la base est vide).
     - Base absente ou illisible : restaurer la sauvegarde automatique la
-      plus récente (dossier ./Sauvegardes/, sinon clé USB). L'archive est
-      validée comme pour la restauration manuelle (un seul .sqlite, pas
-      de Zip Slip, pas d'archive piégée).
+      plus récente (dossier ./Sauvegardes/, sinon clé USB). Le dossier est
+      validé comme pour la restauration manuelle ; les anciens zip restent
+      restaurables.
     - Aucune sauvegarde : rien à restaurer, démarrage normal, vide.
     Ne lève jamais d'exception : un échec ne doit pas empêcher le démarrage.
     """
     if db_is_readable():
-        return {"restored": False, "zip": None, "source": None,
-                "reason": "base_ok"}
+        return {"restored": False, "zip": None, "dossier": None,
+                "source": None, "reason": "base_ok"}
     found = find_latest_auto_backup(usb_dir=usb_dir)
     if found is None:
-        return {"restored": False, "zip": None, "source": None,
-                "reason": "aucune_sauvegarde"}
-    zip_path, source = found
+        return {"restored": False, "zip": None, "dossier": None,
+                "source": None, "reason": "aucune_sauvegarde"}
+    entry, source = found
     try:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
@@ -371,12 +474,12 @@ def maybe_auto_restore(usb_dir: str | None = None) -> dict:
         # survivre à la restauration.
         for suffix in ("-wal", "-shm"):
             Path(str(DB_PATH) + suffix).unlink(missing_ok=True)
-        restore_backup(zip_path)
+        restore_backup(entry)
     except Exception:
-        return {"restored": False, "zip": zip_path.name, "source": source,
-                "reason": "restauration_echouee"}
-    return {"restored": True, "zip": zip_path.name, "source": source,
-            "reason": "ok"}
+        return {"restored": False, "zip": entry.name, "dossier": entry.name,
+                "source": source, "reason": "restauration_echouee"}
+    return {"restored": True, "zip": entry.name, "dossier": entry.name,
+            "source": source, "reason": "ok"}
 
 
 def record_auto_restore(result: dict, db=None) -> None:
@@ -397,11 +500,12 @@ def record_auto_restore(result: dict, db=None) -> None:
         from app.audit import log_action
 
         log_action(db, None, "backup.auto_restore", "backup", None,
-                   {"fichier": result.get("zip") or "",
+                   {"fichier": result.get("dossier") or result.get("zip") or "",
                     "source": result.get("source") or ""})
         _set_setting(db, SETTING_LAST_RESTORE_AT,
                      datetime.now().isoformat(timespec="seconds"))
-        _set_setting(db, SETTING_LAST_RESTORE_FILE, result.get("zip") or "")
+        _set_setting(db, SETTING_LAST_RESTORE_FILE,
+                     result.get("dossier") or result.get("zip") or "")
         db.commit()
     except Exception:
         try:
@@ -429,11 +533,19 @@ def run_startup_auto_restore(db=None) -> dict:
 def _format_backup_date(filename: str, fallback_iso: str) -> str:
     """Date lisible d'une sauvegarde : « 01/12/2026 à 08:15 ».
 
-    Lue dans le nom du zip (sauvegarde-AAAAMMJJ-HHMMSS.zip), sinon dans
-    l'horodatage ISO enregistré au moment de la restauration.
+    Lue dans le nom du dossier (sauvegarde-AAAA-MM-JJ_HH-MM) ou de
+    l'ancien zip (sauvegarde-AAAAMMJJ-HHMMSS), sinon dans l'horodatage
+    ISO enregistré au moment de la restauration.
     """
     match = re.match(
-        r"sauvegarde-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})", filename)
+        r"(?:sauvegarde|clinique)-(\\d{4})-(\\d{2})-(\\d{2})_(\\d{2})-(\\d{2})",
+        filename)
+    if match:
+        year, month, day, hour, minute = match.groups()
+        return f"{day}/{month}/{year} à {hour}:{minute}"
+    match = re.match(
+        r"(?:sauvegarde|clinique)-(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})(\\d{2})",
+        filename)
     if match:
         year, month, day, hour, minute, _second = match.groups()
         return f"{day}/{month}/{year} à {hour}:{minute}"
@@ -447,8 +559,8 @@ def _format_backup_date(filename: str, fallback_iso: str) -> str:
 def get_auto_restore_notice(db) -> dict | None:
     """Avis de restauration automatique à afficher sur le tableau de bord.
 
-    Retourne {"date": "01/12/2026 à 08:15", "fichier": "...zip"} ou None
-    quand aucune restauration automatique n'a eu lieu (ou avis fermé).
+    Retourne {"date": "01/12/2026 à 08:15", "fichier": "sauvegarde-…"} ou
+    None quand aucune restauration automatique n'a eu lieu (ou avis fermé).
     """
     at = _get_setting(db, SETTING_LAST_RESTORE_AT, "")
     filename = _get_setting(db, SETTING_LAST_RESTORE_FILE, "")
@@ -469,7 +581,7 @@ def clear_auto_restore_notice(db) -> None:
 SETTING_AUTO_ENABLED = "auto_backup_enabled"      # "1" (défaut) ou "0"
 SETTING_USB_DIR = "usb_backup_dir"                # "" = détection automatique
 SETTING_LAST_AT = "last_auto_backup_at"           # ISO, ex 2026-11-30T21:40:00
-SETTING_LAST_FILE = "last_auto_backup_file"       # nom du zip
+SETTING_LAST_FILE = "last_auto_backup_file"       # nom du dossier/zip
 SETTING_LAST_USB = "last_auto_backup_usb"         # "ok" / "absente" / "erreur"
 SETTING_LAST_USB_PATH = "last_auto_backup_usb_path"
 
@@ -485,7 +597,7 @@ def _get_setting(db, key: str, default: str = "") -> str:
 
 
 def _set_setting(db, key: str, value: str) -> None:
-    """Écrit un réglage (table Setting), créé s'il n'existe pas."""
+    """Écrit un réglage (créé s'il n'existe pas)."""
     from app.models import Setting
 
     row = db.query(Setting).filter(Setting.key == key).first()
@@ -511,20 +623,20 @@ def get_auto_backup_status(db) -> dict:
 def safety_copy_before_restore() -> Path:
     """Copie de sécurité de la base actuelle, avant une restauration.
 
-    Crée un zip daté dans ./Sauvegardes/ : les données actuelles ne sont
-    jamais perdues par une restauration.
+    Crée un dossier daté dans ./Sauvegardes/ : les données actuelles ne
+    sont jamais perdues par une restauration.
     """
     return do_auto_backup()
 
 
 def run_auto_backup(db=None) -> dict:
-    """Sauvegarde automatique de fermeture : zip + copie USB + statut.
+    """Sauvegarde automatique de fermeture : dossier + copie USB + statut.
 
-    - zip daté dans ./Sauvegardes/ (rien n'est jamais effacé) ;
-    - copie du même zip dans « Sauvegardes Clinique » sur la clé USB si
+    - dossier daté dans ./Sauvegardes/ (rien n'est jamais effacé) ;
+    - copie du même dossier dans « Sauvegardes Clinique » sur la clé USB si
       elle est branchée (dossier choisi dans Réglages, sinon détection
       automatique du lecteur amovible) ;
-    - statut enregistré dans les réglages (date, fichier, clé USB).
+    - statut enregistré dans les réglages (date, dossier, clé USB).
     Ne lève jamais d'exception : un échec de sauvegarde ne doit pas
     empêcher l'arrêt du serveur.
     """
@@ -536,14 +648,14 @@ def run_auto_backup(db=None) -> dict:
         own_session = True
     try:
         if _get_setting(db, SETTING_AUTO_ENABLED, "1") == "0":
-            return {"enabled": False, "zip": None, "usb": "desactivee",
-                    "usb_target": None}
-        zip_path = do_auto_backup()
+            return {"enabled": False, "zip": None, "dossier": None,
+                    "usb": "desactivee", "usb_target": None}
+        folder = do_auto_backup()
         usb_status = "absente"
         usb_target = None
         configured = _get_setting(db, SETTING_USB_DIR, "")
         try:
-            target = copy_zip_to_usb(zip_path, usb_dir=configured or None)
+            target = copy_backup_to_usb(folder, usb_dir=configured or None)
             if target is not None:
                 usb_status = "ok"
                 usb_target = str(target)
@@ -551,19 +663,19 @@ def run_auto_backup(db=None) -> dict:
             usb_status = "erreur"
         _set_setting(db, SETTING_LAST_AT,
                      datetime.now().isoformat(timespec="seconds"))
-        _set_setting(db, SETTING_LAST_FILE, zip_path.name)
+        _set_setting(db, SETTING_LAST_FILE, folder.name)
         _set_setting(db, SETTING_LAST_USB, usb_status)
         _set_setting(db, SETTING_LAST_USB_PATH, usb_target or "")
         db.commit()
-        return {"enabled": True, "zip": zip_path, "usb": usb_status,
-                "usb_target": usb_target}
+        return {"enabled": True, "zip": folder, "dossier": folder,
+                "usb": usb_status, "usb_target": usb_target}
     except Exception:
         try:
             db.rollback()
         except Exception:
             pass
-        return {"enabled": True, "zip": None, "usb": "erreur",
-                "usb_target": None}
+        return {"enabled": True, "zip": None, "dossier": None,
+                "usb": "erreur", "usb_target": None}
     finally:
         if own_session:
             db.close()

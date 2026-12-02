@@ -10,6 +10,7 @@
   <a class="btn-secondary" href="/certificats/nouveau?patient_id={{ consultation.patient.id }}&consultation_id={{ consultation.id }}">Certificat médical</a>
   <a class="btn-ghost" href="/consentements/nouveau?patient_id={{ consultation.patient.id }}&consultation_id={{ consultation.id }}">Consentement éclairé</a>
   <a class="btn-ghost" href="/consultations/{{ consultation.id }}/satisfaction">Fiche de satisfaction</a>
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/supprimer/consultation/{{ consultation.id }}">Supprimer</a>{% endif %}
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
   <div class="card p-4">

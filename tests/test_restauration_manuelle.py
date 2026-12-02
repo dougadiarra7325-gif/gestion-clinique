@@ -81,8 +81,9 @@ def test_restore_removes_wal_post_backup_data_is_gone(
     admin = session.query(User).filter(User.username == "admin").first()
     # Sauvegarde manuelle de l'état actuel (1 patiente : Aïcha).
     monkeypatch.setattr(backup_service, "DB_PATH", target)
-    zip_path = backup_service.do_backup()
-    assert zip_path.name.startswith("clinique-")
+    dossier = backup_service.do_backup()
+    assert dossier.is_dir()
+    assert dossier.name.startswith("sauvegarde-")
     # Données post-sauvegarde, dans le journal WAL (connexion ouverte).
     patients_service.create_patient(
         session,
@@ -91,7 +92,7 @@ def test_restore_removes_wal_post_backup_data_is_gone(
     session.commit()
     assert Path(str(target) + "-wal").exists()
     # Restauration manuelle, connexion du « serveur » toujours ouverte.
-    backup_service.restore_backup(zip_path)
+    backup_service.restore_backup(dossier)
     assert not Path(str(target) + "-wal").exists()
     assert not Path(str(target) + "-shm").exists()
     # Redémarrage : fermeture gracieuse puis moteur frais.
@@ -103,11 +104,12 @@ def test_restore_removes_wal_post_backup_data_is_gone(
 # ------------------------------------------------------- Bug 2 : liste
 def test_restore_manual_backup_from_list(tmp_path, monkeypatch,
                                          db_session, auth_client):
-    """Restaurer une sauvegarde MANUELLE (clinique-*.zip) depuis la liste."""
+    """Restaurer une sauvegarde MANUELLE (dossier daté) depuis la liste."""
     _setup_restore(monkeypatch, tmp_path,
                    db_path=_fixture_db_path(db_session))
-    zip_path = backup_service.do_backup()
-    assert zip_path.name.startswith("clinique-")
+    dossier = backup_service.do_backup()
+    assert dossier.is_dir()
+    assert dossier.name.startswith("sauvegarde-")
     admin = db_session.query(User).filter(User.username == "admin").first()
     patients_service.create_patient(
         db_session,
@@ -115,7 +117,7 @@ def test_restore_manual_backup_from_list(tmp_path, monkeypatch,
         admin)
     db_session.commit()
     response = auth_client.post(
-        f"/admin/sauvegardes/{zip_path.name}/restaurer",
+        f"/admin/sauvegardes/{dossier.name}/restaurer",
         data={"csrf_token": csrf_token(auth_client)},
         follow_redirects=False)
     assert response.status_code == 303
@@ -124,6 +126,29 @@ def test_restore_manual_backup_from_list(tmp_path, monkeypatch,
     count = conn.execute("SELECT COUNT(*) FROM patients").fetchone()[0]
     conn.close()
     assert count == 1
+
+
+def test_restore_old_zip_still_works(tmp_path, monkeypatch, db_session):
+    """Compatibilité : un ancien zip (clinique-*.zip) se restaure toujours."""
+    import zipfile
+
+    data_dir, _ = _setup_restore(
+        monkeypatch, tmp_path, db_path=_fixture_db_path(db_session))
+    # Fabrique un ancien zip : un .sqlite (copie de la base) + rien d'autre.
+    fixture = _fixture_db_path(db_session)
+    vieux = tmp_path / "backups" / "clinique-20261130-210000.zip"
+    vieux.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(vieux, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.write(fixture, arcname="clinique-20261130-210000.sqlite")
+    assert vieux in backup_service.list_backups()
+    admin = db_session.query(User).filter(User.username == "admin").first()
+    patients_service.create_patient(
+        db_session,
+        PatientCreate(first_name="Après", last_name="Test", sex="M"),
+        admin)
+    db_session.commit()
+    backup_service.restore_backup(vieux)
+    assert _patients_in(fixture) == ["Aïcha"]
 
 
 def test_restore_missing_backup_shows_error(tmp_path, monkeypatch,

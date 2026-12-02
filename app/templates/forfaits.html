@@ -18,10 +18,10 @@
   <h2 class="font-bold mb-3">Forfaits disponibles</h2>
   {% if packages %}
   <table class="data">
-    <thead><tr><th>Forfait</th><th>Prix</th><th>Durée</th><th>Consultations incluses</th><th>Notes</th></tr></thead>
+    <thead><tr><th>Forfait</th><th>Prix</th><th>Durée</th><th>Consultations incluses</th><th>Notes</th><th></th></tr></thead>
     <tbody>
       {% for p in packages %}
-      <tr><td>{{ p.name }}</td><td>{{ p.price|fcfa }}</td><td>{{ p.duration_days }} jours</td><td>{{ p.consultations_included }}</td><td>{{ p.notes or '—' }}</td></tr>
+      <tr><td>{{ p.name }}</td><td>{{ p.price|fcfa }}</td><td>{{ p.duration_days }} jours</td><td>{{ p.consultations_included }}</td><td>{{ p.notes or '—' }}</td><td>{% if user.role == 'admin' %}<a class="underline" style="color:#DC2626" href="/supprimer/forfait/{{ p.id }}">Supprimer</a>{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -33,7 +33,7 @@
   <h2 class="font-bold mb-3">Abonnements</h2>
   {% if subscriptions %}
   <table class="data">
-    <thead><tr><th>Patient</th><th>Forfait</th><th>Début</th><th>Fin</th><th>Consultations utilisées</th><th>Statut</th></tr></thead>
+    <thead><tr><th>Patient</th><th>Forfait</th><th>Début</th><th>Fin</th><th>Consultations utilisées</th><th>Statut</th><th></th></tr></thead>
     <tbody>
       {% for s in subscriptions %}
       <tr>
@@ -43,6 +43,7 @@
         <td>{{ s.end_date.strftime('%d/%m/%Y') }}</td>
         <td>{{ s.consultations_used }} / {{ s.package.consultations_included }}</td>
         <td>{{ s.status }}</td>
+        <td>{% if user.role == 'admin' %}<a class="underline" style="color:#DC2626" href="/supprimer/abonnement/{{ s.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

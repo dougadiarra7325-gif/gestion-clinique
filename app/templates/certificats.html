@@ -16,7 +16,7 @@
         <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
         <td>{% if c.cert_type == 'aptitude' %}Certificat d'aptitude{% elif c.cert_type == 'arret_travail' %}Arrêt de travail{% else %}Certificat médical{% endif %}</td>
         <td>{{ c.days or '—' }}</td>
-        <td><a class="btn-ghost" href="/certificats/{{ c.id }}/pdf">PDF</a></td>
+        <td><a class="btn-ghost" href="/certificats/{{ c.id }}/pdf">PDF</a>{% if user.role == 'admin' %} · <a class="underline" style="color:#DC2626" href="/supprimer/certificat/{{ c.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

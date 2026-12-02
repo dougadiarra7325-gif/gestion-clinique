@@ -17,7 +17,7 @@
       <td>{{ p.patient.first_name }} {{ p.patient.last_name }} ({{ p.patient.code }})</td>
       <td>{{ p.created_at.strftime('%d/%m/%Y') }}</td>
       <td>{{ doctors.get(p.practitioner_id, '—') }}</td>
-      <td class="text-right"><a class="underline" href="/ordonnances/{{ p.id }}">Voir</a> · <a class="underline" href="/ordonnances/{{ p.id }}/pdf" target="_blank">PDF</a></td>
+      <td class="text-right"><a class="underline" href="/ordonnances/{{ p.id }}">Voir</a> · <a class="underline" href="/ordonnances/{{ p.id }}/pdf" target="_blank">PDF</a>{% if user.role == 'admin' %} · <a class="underline" style="color:#DC2626" href="/supprimer/ordonnance/{{ p.id }}">Supprimer</a>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

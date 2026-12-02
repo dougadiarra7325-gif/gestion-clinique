@@ -16,10 +16,12 @@
     <li><a class="underline" href="#pharmacie">Gérer le stock de la pharmacie</a></li>
     <li><a class="underline" href="#recherche">Retrouver quelque chose (recherche)</a></li>
     <li><a class="underline" href="#sauvegarde">Faire une sauvegarde et restaurer</a></li>
+    <li><a class="underline" href="#suppression">Supprimer un élément (administrateur)</a></li>
     <li><a class="underline" href="#cloture">Faire la clôture de caisse du jour</a></li>
     <li><a class="underline" href="#planning">Planning du personnel (horaires, tâches, congés)</a></li>
     <li><a class="underline" href="#compte">Mon compte et mon mot de passe</a></li>
     <li><a class="underline" href="#comptes-email">Comptes et e-mail</a></li>
+    <li><a class="underline" href="#couleurs">Changer les couleurs de l'application</a></li>
     <li><a class="underline" href="#problemes">En cas de problème</a></li>
   </ul>
 </nav>
@@ -113,10 +115,21 @@
 <section id="sauvegarde" class="card p-4 mb-4">
   <h2 class="font-bold mb-2">Faire une sauvegarde et restaurer</h2>
   <ol class="list-decimal ml-5 space-y-1">
-    <li><strong>Automatique :</strong> à chaque fermeture de l'application, une copie datée est faite dans le dossier <strong>Sauvegardes</strong> sur l'ordinateur (et sur la clé USB si elle est branchée). Rien n'est jamais effacé : toutes les copies sont gardées.</li>
-    <li><strong>Manuelle :</strong> dans <strong>Admin → Sauvegardes</strong>, cliquez sur <strong>Sauvegarder maintenant</strong>. Vous pouvez aussi télécharger une copie et la mettre sur une clé USB.</li>
-    <li><strong>Restaurer :</strong> dans <strong>Admin → Sauvegardes</strong>, choisissez une copie et cliquez sur <strong>Restaurer</strong>. Une copie de sécurité de vos données actuelles est faite d'abord, puis redémarrez l'application.</li>
+    <li><strong>Automatique :</strong> à chaque fermeture de l'application, un dossier daté (sauvegarde-AAAA-MM-JJ_HH-MM) est créé dans le dossier <strong>Sauvegardes</strong> sur l'ordinateur (et sur la clé USB si elle est branchée). Le dossier contient la base (clinique.db) et le logo. Rien n'est jamais effacé : tous les dossiers sont gardés.</li>
+    <li><strong>Manuelle :</strong> dans <strong>Admin → Sauvegardes</strong>, cliquez sur <strong>Sauvegarder maintenant</strong>. Vous pouvez aussi télécharger une copie (le dossier est zippé pour le téléchargement) et la mettre sur une clé USB.</li>
+    <li><strong>Restaurer :</strong> dans <strong>Admin → Sauvegardes</strong>, choisissez une copie et cliquez sur <strong>Restaurer</strong>. Une copie de sécurité de vos données actuelles est faite d'abord, puis redémarrez l'application. Les anciennes archives .zip restent restaurables.</li>
     <li><strong>Important :</strong> toutes les données sont dans un seul fichier sur le disque dur de l'ordinateur. Sans copie sur clé USB, tout est perdu si l'ordinateur tombe en panne. Pensez à copier une sauvegarde sur clé USB régulièrement.</li>
+  </ol>
+</section>
+
+<section id="suppression" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Supprimer un élément (administrateur)</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Seul l'administrateur voit le lien <strong>Supprimer</strong> (en rouge) dans chaque partie : patients, consultations, ordonnances, rendez-vous, factures, médicaments, médecins, actes, forfaits, fournisseurs, tâches, certificats, consentements, hospitalisations, soins, analyses, liste d'attente, charges et avis de satisfaction.</li>
+    <li>Cliquez sur <strong>Supprimer</strong> : une page montre <strong>exactement ce qui sera supprimé</strong> — l'élément et tout ce qui est lié (par exemple un patient avec ses consultations, ordonnances, factures et rendez-vous). Vérifiez bien cette liste avant de confirmer.</li>
+    <li>On peut supprimer même si l'élément a un historique. La suppression est définitive, mais elle est <strong>notée dans le journal d'activité</strong> (qui, quand, quoi) et une copie existe dans les sauvegardes automatiques (dossier daté).</li>
+    <li>Pour garder l'historique au lieu de supprimer : <strong>archivez</strong> le patient (sur la page de confirmation, bouton « Archiver ce patient à la place ») — il va dans les Archives et on peut le restaurer. Un médecin qui part est <strong>désactivé</strong>, pas supprimé : ses consultations restent dans le dossier des patients.</li>
+    <li>Ce qu'on ne supprime jamais : les comptes (on les désactive), les paiements seuls, les clôtures de caisse et le journal d'activité (sauf sa réinitialisation par l'administrateur, qui laisse une ligne de trace).</li>
   </ol>
 </section>
 
@@ -159,13 +172,22 @@
   </ol>
 </section>
 
+<section id="couleurs" class="card p-4 mb-4">
+  <h2 class="font-bold mb-2">Changer les couleurs de l'application</h2>
+  <ol class="list-decimal ml-5 space-y-1">
+    <li>Dans <strong>Réglages</strong>, partie « Paramètres &amp; identité visuelle », choisissez une <strong>palette prête</strong> : Bleu médical, Vert santé, Violet élégant ou Terracotta. Un clic remplit les couleurs, puis cliquez sur « Enregistrer les paramètres ».</li>
+    <li>Vous pouvez aussi régler chaque couleur à la main avec les sélecteurs (couleur principale, secondaire, fond, carte, texte, bordures) : les couleurs s'appliquent à toute l'application, y compris la page de connexion.</li>
+    <li>En mode sombre, les couleurs choisies sont éclaircies automatiquement pour rester belles et lisibles ; les fonds restent bleus nuit.</li>
+  </ol>
+</section>
+
 <section id="problemes" class="card p-4 mb-4">
   <h2 class="font-bold mb-2">En cas de problème</h2>
   <ul class="list-disc ml-5 space-y-1">
     <li><strong>Je ne retrouve pas un patient :</strong> vérifiez l'orthographe, essayez avec le téléphone ou le code. La recherche tolère les accents et les petites fautes.</li>
     <li><strong>Le bouton « Enregistrer » est caché en bas de l'écran :</strong> faites défiler la page vers le bas, ou réduisez le zoom du navigateur (Ctrl + -).</li>
     <li><strong>L'application ne s'ouvre plus :</strong> fermez-la complètement et rouvrez-la. Si ça ne marche toujours pas, appelez l'administrateur : ne supprimez jamais le dossier <strong>data</strong> ni le dossier <strong>Sauvegardes</strong>.</li>
-    <li><strong>Je me suis trompé dans une facture ou une consultation :</strong> on ne supprime jamais : on archive ou on annule (un avoir est créé pour une facture payée).</li>
+    <li><strong>Je me suis trompé dans une facture ou une consultation :</strong> l'administrateur peut la supprimer (lien « Supprimer », avec une page de confirmation qui montre tout ce qui sera supprimé), ou l'annuler (un avoir est créé pour une facture payée).</li>
   </ul>
 </section>
 {% endblock %}

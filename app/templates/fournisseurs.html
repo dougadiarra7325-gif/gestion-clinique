@@ -16,7 +16,7 @@
 <div class="card p-4 mb-6">
   <h2 class="font-bold mb-3">Fournisseurs</h2>
   <table class="data">
-    <thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Commandes</th></tr></thead>
+    <thead><tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Commandes</th><th></th></tr></thead>
     <tbody>
       {% for s in suppliers %}
       <tr>
@@ -24,9 +24,10 @@
         <td>{{ s.phone or '—' }}</td>
         <td>{{ s.email or '—' }}</td>
         <td>{{ s.orders|length }}</td>
+        <td>{% if user.role == 'admin' %}<a class="underline" style="color:#DC2626" href="/supprimer/fournisseur/{{ s.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% else %}
-      <tr><td colspan="4" class="opacity-70">Aucun fournisseur.</td></tr>
+      <tr><td colspan="5" class="opacity-70">Aucun fournisseur.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -35,7 +36,7 @@
   <h2 class="font-bold mb-3">Dernières commandes</h2>
   {% if orders %}
   <table class="data">
-    <thead><tr><th>Date</th><th>Fournisseur</th><th>Total</th><th>Statut</th></tr></thead>
+    <thead><tr><th>Date</th><th>Fournisseur</th><th>Total</th><th>Statut</th><th></th></tr></thead>
     <tbody>
       {% for o in orders %}
       <tr>
@@ -43,6 +44,7 @@
         <td><a class="underline" href="/fournisseurs/{{ o.supplier_id }}">{{ o.supplier.name }}</a></td>
         <td>{{ o.total|fcfa }}</td>
         <td>{{ o.status }}</td>
+        <td>{% if user.role == 'admin' %}<a class="underline" style="color:#DC2626" href="/supprimer/commande/{{ o.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

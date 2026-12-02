@@ -28,6 +28,7 @@
           {% if is_admin %}<span class="opacity-70"> — {{ t.assigned_to.full_name }}</span>{% endif %}
           {% if t.description %}<div class="opacity-80">{{ t.description }}</div>{% endif %}
           {% if t.status == 'faite' %}<span class="badge-ok">Faite</span>{% else %}<span class="badge-danger">À faire</span>{% endif %}
+          {% if is_admin %} <a class="underline" style="color:#DC2626" href="/supprimer/tache/{{ t.id }}">Supprimer</a>{% endif %}
         </div>
       </li>
       {% endfor %}

@@ -36,6 +36,7 @@
             <button class="btn-primary" type="submit">Enregistrer le résultat</button>
           </form>
           {% endif %}
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/analyse/{{ r.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% else %}

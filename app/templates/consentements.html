@@ -16,7 +16,7 @@
         <td><a class="underline" href="/patients/{{ c.patient.id }}">{{ c.patient.first_name }} {{ c.patient.last_name }}</a></td>
         <td>{{ c.act_type }}</td>
         <td>{{ c.signer_name }}</td>
-        <td><a class="btn-ghost" href="/consentements/{{ c.id }}/pdf">PDF</a></td>
+        <td><a class="btn-ghost" href="/consentements/{{ c.id }}/pdf">PDF</a>{% if user.role == 'admin' %} · <a class="underline" style="color:#DC2626" href="/supprimer/consentement/{{ c.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

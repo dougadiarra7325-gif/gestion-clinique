@@ -5,6 +5,7 @@
   <h1 class="text-2xl font-bold">{{ patient.first_name }} {{ patient.last_name }} <span class="text-base opacity-60">{{ patient.code }}</span></h1>
   <div class="flex gap-2 no-print flex-wrap">
     {% if user and user.role in ('admin', 'reception', 'infirmier') %}<a class="btn-secondary" href="/patients/{{ patient.id }}/modifier">Modifier</a>{% endif %}
+    {% if user and user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/supprimer/patient/{{ patient.id }}">Supprimer</a>{% endif %}
     <a class="btn-secondary" href="/rendez-vous/nouveau?patient_id={{ patient.id }}">Créer RDV</a>
     <a class="btn-secondary" href="/consultations/nouveau?patient_id={{ patient.id }}">Nouvelle consultation</a>
     <a class="btn-ghost" href="/factures/nouvelle?patient_id={{ patient.id }}">Nouvelle facture</a>
@@ -119,7 +120,7 @@
     {% if subscriptions %}
     <ul class="text-sm space-y-1">
       {% for s in subscriptions %}
-      <li>{{ s.package.name }} — {{ s.start_date.strftime('%d/%m/%Y') }} au {{ s.end_date.strftime('%d/%m/%Y') }} — {{ s.consultations_used }} / {{ s.package.consultations_included }} consultations ({{ s.status }})</li>
+      <li>{{ s.package.name }} — {{ s.start_date.strftime('%d/%m/%Y') }} au {{ s.end_date.strftime('%d/%m/%Y') }} — {{ s.consultations_used }} / {{ s.package.consultations_included }} consultations ({{ s.status }}){% if user.role == 'admin' %} — <a class="underline" style="color:#DC2626" href="/supprimer/abonnement/{{ s.id }}">Supprimer</a>{% endif %}</li>
       {% endfor %}
     </ul>
     {% else %}<p class="text-sm opacity-70">Aucun abonnement.</p>{% endif %}
@@ -154,7 +155,7 @@
     {% if patient.vaccinations %}
     <ul class="text-sm space-y-1">
       {% for v in patient.vaccinations %}
-      <li>{{ v.vaccine }}{% if v.dose %} ({{ v.dose }}){% endif %} — administré le {{ v.date_given.strftime('%d/%m/%Y') if v.date_given else '—' }}{% if v.next_due %}, rappel le {{ v.next_due.strftime('%d/%m/%Y') }}
+      <li>{{ v.vaccine }}{% if v.dose %} ({{ v.dose }}){% endif %} — administré le {{ v.date_given.strftime('%d/%m/%Y') if v.date_given else '—' }}{% if user.role == 'admin' %} — <a class="underline" style="color:#DC2626" href="/supprimer/vaccin/{{ v.id }}">Supprimer</a>{% endif %}{% if v.next_due %}, rappel le {{ v.next_due.strftime('%d/%m/%Y') }}
         <form method="post" action="/patients/{{ patient.id }}/vaccinations/{{ v.id }}/fait" class="inline">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn-ghost" type="submit">Marquer fait</button>

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="30">
 <title>Salle d'attente — Écran</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Ressource locale : l'écran doit s'afficher même sans internet. -->
+<script src="/static/tailwind.js"></script>
 <style>
   :root {
     --primary: {{ theme.theme_primary }};
@@ -14,6 +15,10 @@
     --card: {{ theme.theme_card }};
     --text: {{ theme.theme_text }};
     --border: {{ theme.theme_border }};
+  }
+  html.dark {
+    --primary: {{ theme.dark_primary }};
+    --secondary: {{ theme.dark_secondary }};
   }
   body { background: var(--background); color: var(--text); }
 </style>

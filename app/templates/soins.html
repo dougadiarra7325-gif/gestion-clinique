@@ -30,6 +30,7 @@
             <button class="btn-ghost" type="submit">Remettre à faire</button>
           </form>
           {% endif %}
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/soin/{{ c.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% endfor %}

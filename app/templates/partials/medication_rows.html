@@ -23,6 +23,7 @@
           <input class="input" style="width:70px" type="number" name="quantity" min="1" value="1" required>
           <button class="btn-ghost" type="submit">Sortie</button>
         </form>
+        {% if user.role == 'admin' %}<a class="underline" style="color:#DC2626" href="/supprimer/medicament/{{ m.id }}">Supprimer</a>{% endif %}
       </td>
     </tr>
     {% else %}

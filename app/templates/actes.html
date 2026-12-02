@@ -30,6 +30,7 @@
             <button class="btn-ghost" type="submit">Archiver</button>
           </form>
           {% endif %}
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/acte/{{ a.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% else %}
@@ -49,7 +50,7 @@
   </form>
   {% for ins in insurances %}
   <div class="mb-4">
-    <h3 class="font-semibold">{{ ins.name }}</h3>
+    <h3 class="font-semibold">{{ ins.name }}{% if user.role == 'admin' %} — <a class="underline text-sm" style="color:#DC2626" href="/supprimer/assurance/{{ ins.id }}">Supprimer</a>{% endif %}</h3>
     <form method="post" action="/actes/assurances/{{ ins.id }}/tarifs" class="flex gap-2 items-end mt-2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div><label class="text-sm">Acte</label>

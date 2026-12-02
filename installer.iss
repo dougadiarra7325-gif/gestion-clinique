@@ -1,5 +1,13 @@
-; Installateur Windows — Gestion de Clinique v1.0.4
+; Installateur Windows — Gestion de Clinique v1.0.5
 ;
+; v1.0.5 : bouton « Supprimer » dans toutes les parties (admin seulement,
+; confirmation en deux étapes qui montre exactement ce qui sera supprimé,
+; suppression en cascade même avec un historique, chaque suppression
+; notée dans le journal) ; sauvegardes automatiques en DOSSIER normal
+; daté (plus de zip) ; page de connexion recadrée (champs alignés,
+; ressources locales) ; palettes de couleurs prêtes dans Réglages
+; (Bleu médical, Vert santé, Violet élégant, Terracotta) + couleurs
+; personnalisées, belles en clair et en sombre.
 ; v1.0.4 : les données de démo se chargent toutes seules au premier
 ; lancement (l'appli s'ouvre AVEC les données dedans, comme la démo),
 ; jeu de démo élargi pour que chaque partie ait des données, bouton
@@ -30,7 +38,7 @@
 ; l'installation restent sur place).
 
 #define MyAppName "Gestion de Clinique"
-#define MyAppVersion "1.0.4"
+#define MyAppVersion "1.0.5"
 #define MyAppExeName "GestionClinique.exe"
 
 [Setup]

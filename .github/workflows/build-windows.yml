@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag de la release (ex. v1.0.4)'
+        description: 'Tag de la release (ex. v1.0.5)'
         required: true
-        default: 'v1.0.4'
+        default: 'v1.0.5'
   push:
     tags:
       - 'v*'
@@ -84,7 +84,7 @@ jobs:
             Méthode recommandée : télécharger Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe, double-cliquer et suivre l'assistant (icône sur le bureau, raccourci dans le menu Démarrer). L'application s'ouvre dans sa propre fenêtre Windows (plus besoin du navigateur).
             Alternative : dézipper Gestion-Clinique-${{ inputs.tag || github.ref_name }}-windows.zip, puis double-cliquer sur GestionClinique.exe.
             Première connexion : admin / Admin1234! (mot de passe à changer). Sur la page de connexion, l'œil à droite du mot de passe permet de voir ce qu'on tape.
-            Nouveautés v1.0.4 : l'application s'ouvre AVEC les données de la démo déjà dedans au premier lancement (6 patients, 2 consultations, 2 ordonnances, 2 rendez-vous aujourd'hui, 9 755 FCFA de recettes du jour, stock, médecins, planning…) — plus besoin de cliquer sur un bouton. Le bouton « Vider les données de démo » dans Réglages laisse une application vide (compte admin seulement) pour la donner à une clinique cliente. Le menu est exactement celui de la démo web (24 entrées, dans le même ordre). Tailwind, htmx et la police Sora sont maintenant servis en local : l'application s'affiche correctement même sans internet. Quand la session expire sur la page de changement de mot de passe, un message clair demande de se reconnecter au lieu de rester bloqué sans explication.
+            Nouveautés v1.0.5 : bouton « Supprimer » dans toutes les parties (admin seulement, confirmation en deux étapes qui montre exactement ce qui sera supprimé, suppression en cascade même avec un historique — par exemple un patient avec ses consultations, ordonnances, factures et rendez-vous — chaque suppression est notée dans le journal d'activité) ; l'archive des patients est gardée comme autre chemin. Les sauvegardes automatiques sont maintenant des DOSSIERS normaux datés (Sauvegardes/sauvegarde-AAAA-MM-JJ_HH-MM/clinique.db) au lieu de zip — les anciens zip restent restaurables. Page de connexion recadrée : champs bien alignés, même largeur, bordures visibles, ressources locales (plus besoin d'internet pour l'affichage). Réglages : palettes de couleurs prêtes (Bleu médical, Vert santé, Violet élégant, Terracotta) et couleurs personnalisées, belles en mode clair et en mode sombre. Nouveautés v1.0.4 : l'application s'ouvre AVEC les données de la démo déjà dedans au premier lancement (6 patients, 2 consultations, 2 ordonnances, 2 rendez-vous aujourd'hui, 9 755 FCFA de recettes du jour, stock, médecins, planning…) — plus besoin de cliquer sur un bouton. Le bouton « Vider les données de démo » dans Réglages laisse une application vide (compte admin seulement) pour la donner à une clinique cliente. Le menu est exactement celui de la démo web (24 entrées, dans le même ordre). Tailwind, htmx et la police Sora sont maintenant servis en local : l'application s'affiche correctement même sans internet. Quand la session expire sur la page de changement de mot de passe, un message clair demande de se reconnecter au lieu de rester bloqué sans explication.
             Voir INSTALLER.md dans le zip pour les premiers pas.
           files: |
             Gestion-Clinique-Setup-${{ inputs.tag || github.ref_name }}.exe

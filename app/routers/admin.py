@@ -6,7 +6,9 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
-from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import (
+    FileResponse, PlainTextResponse, RedirectResponse, Response,
+)
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -20,6 +22,7 @@ from app.pdf import LOGO_EXTENSIONS, LOGO_MAX_BYTES, clinic_logo_path
 from app.services import backup as backup_service
 from app.services import comptes as comptes_service
 from app.services import demo_data as demo_data_service
+from app.services.themes import PALETTES
 from app.ui import render
 
 router = APIRouter()
@@ -61,7 +64,7 @@ def _admin_page_context(db: Session, error: str | None = None) -> dict:
     auto_backups = backup_service.list_auto_backups()
     auto_info = []
     for path in auto_backups:
-        size = path.stat().st_size
+        size = backup_service.backup_size(path)
         auto_info.append({
             "name": path.name,
             "date": datetime.fromtimestamp(
@@ -92,6 +95,7 @@ def _admin_page_context(db: Session, error: str | None = None) -> dict:
         "auto_dir": str(backup_service.AUTO_BACKUPS_DIR),
         "usb_folder": USB_BACKUP_FOLDER, "error": error,
         "demo_deja_charge": demo_data_service.demo_deja_charge(db),
+        "palettes": PALETTES,
     }
 
 
@@ -539,7 +543,7 @@ def clinic_logo(request: Request, db: Session = Depends(get_db),
 def admin_backup(request: Request, db: Session = Depends(get_db),
                  user: User = Depends(require_roles("admin")),
                  _: None = Depends(verify_csrf_token)):
-    """Bouton « Sauvegarder maintenant » : zip horodaté dans ./backups/."""
+    """Bouton « Sauvegarder maintenant » : dossier daté dans ./backups/."""
     chemin = backup_service.do_backup()
     log_action(db, user, "backup.create", "backup", None,
                {"fichier": chemin.name})
@@ -604,18 +608,25 @@ async def admin_save_auto_backup(request: Request,
 def admin_backup_download(request: Request, name: str,
                           db: Session = Depends(get_db),
                           user: User = Depends(require_roles("admin"))):
-    """Télécharge une sauvegarde (à enregistrer sur la clé USB depuis le navigateur)."""
-    if "/" in name or "\\" in name or ".." in name or not name.endswith(".zip"):
+    """Télécharge une sauvegarde (dossier zippé à la volée, ou ancien zip).
+
+    À enregistrer sur la clé USB depuis le navigateur.
+    """
+    if "/" in name or "\\" in name or ".." in name:
         return RedirectResponse(url="/admin", status_code=303)
     backups = {b.name: b for b in backup_service.list_auto_backups()}
     backups.update({b.name: b for b in backup_service.list_backups()})
     path = backups.get(name)
     if not path:
         return RedirectResponse(url="/admin", status_code=303)
+    contenu, nom_fichier = backup_service.zip_backup_for_download(path)
     log_action(db, user, "backup.download", "backup", None,
                {"fichier": name})
     db.commit()
-    return FileResponse(path, media_type="application/zip", filename=name)
+    return Response(
+        content=contenu, media_type="application/zip",
+        headers={"Content-Disposition":
+                 f'attachment; filename="{nom_fichier}"'})
 
 
 @router.post("/admin/sauvegardes/{name}/restaurer")
@@ -633,7 +644,7 @@ async def admin_restore_listed(request: Request, name: str,
     est ré-affichée avec un message d'erreur clair (pas de redirection
     silencieuse : l'administrateur doit savoir que rien n'a été restauré).
     """
-    if "/" in name or "\\" in name or ".." in name or not name.endswith(".zip"):
+    if "/" in name or "\\" in name or ".." in name:
         return RedirectResponse(url="/admin", status_code=303)
     backups = {b.name: b for b in backup_service.list_auto_backups()}
     backups.update({b.name: b for b in backup_service.list_backups()})

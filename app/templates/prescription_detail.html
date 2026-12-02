@@ -22,6 +22,7 @@
     <button class="btn-primary" onclick="window.print()">Imprimer (A5)</button>
     <a class="btn-primary" href="/ordonnances/{{ prescription.id }}/pdf">PDF</a>
     {% if prescription.patient_id %}<a class="btn-ghost" href="/patients/{{ prescription.patient_id }}">Dossier patient</a>{% endif %}
+    {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/supprimer/ordonnance/{{ prescription.id }}">Supprimer</a>{% endif %}
   </div>
 </div>
 <div id="ordonnance" class="card p-6 max-w-2xl mx-auto">

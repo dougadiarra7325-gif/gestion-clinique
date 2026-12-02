@@ -8,6 +8,7 @@
   explicite de l'administrateur (avec confirmation), elle-même
   journalisée (voir test_journal_reinitialiser.py).
 """
+import shutil
 import uuid
 from datetime import date
 
@@ -69,7 +70,7 @@ def test_modification_parametres_journalisee(auth_client, db_session):
 
 def test_sauvegarde_manuelle_journalisee(auth_client, db_session):
     """Le bouton « Sauvegarder maintenant » est journalisé (backup.create)."""
-    avant = set(p.name for p in backup_service.BACKUPS_DIR.glob("*.zip")) \
+    avant = set(p.name for p in backup_service.BACKUPS_DIR.glob("sauvegarde-*")) \
         if backup_service.BACKUPS_DIR.exists() else set()
     try:
         response = auth_client.post(
@@ -81,9 +82,12 @@ def test_sauvegarde_manuelle_journalisee(auth_client, db_session):
     finally:
         # Nettoyage : la sauvegarde de test ne reste pas dans le projet.
         if backup_service.BACKUPS_DIR.exists():
-            for chemin in backup_service.BACKUPS_DIR.glob("*.zip"):
+            for chemin in backup_service.BACKUPS_DIR.glob("sauvegarde-*"):
                 if chemin.name not in avant:
-                    chemin.unlink(missing_ok=True)
+                    if chemin.is_dir():
+                        shutil.rmtree(chemin, ignore_errors=True)
+                    else:
+                        chemin.unlink(missing_ok=True)
 
 
 def test_journal_page_admin(auth_client, db_session):

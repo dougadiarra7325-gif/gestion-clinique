@@ -16,6 +16,14 @@
     --text: {{ theme.theme_text }};
     --border: {{ theme.theme_border }};
   }
+  /* Mode sombre : accents éclaircis côté serveur (voir
+     app/services/themes.py) pour rester beaux avec n'importe quelle
+     palette ; les fonds restent les bleus nuit de la démo. */
+  html.dark {
+    --primary: {{ theme.dark_primary }};
+    --secondary: {{ theme.dark_secondary }};
+    --sidebar-bg: {{ theme.dark_sidebar }};
+  }
 </style>
 <script>
   // Thème sombre : choix enregistré, sinon celui du système (comme la

@@ -48,6 +48,7 @@
             </select>
           </form>
           <a class="underline ml-2" href="/consultations/nouveau?patient_id={{ a.patient.id }}&appointment_id={{ a.id }}">Consulter</a>
+          {% if user.role == 'admin' %}<a class="underline ml-2" style="color:#DC2626" href="/supprimer/rendez-vous/{{ a.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% endfor %}

@@ -57,11 +57,24 @@
       <div><label class="text-sm">Téléphone</label><input class="input" name="clinic_phone" value="{{ settings.clinic_phone }}"></div>
       <div><label class="text-sm">Adresse</label><input class="input" name="clinic_address" value="{{ settings.clinic_address }}"></div>
       <div><label class="text-sm">Ville</label><input class="input" name="clinic_city" value="{{ settings.clinic_city }}"></div>
+      <p class="text-sm font-semibold mt-3 mb-1">Palettes prêtes</p>
+      <p class="text-sm opacity-70 mb-2">Cliquez sur une palette pour remplir les couleurs ci-dessous, puis « Enregistrer les paramètres ». Les couleurs s'appliquent à toute l'application, en mode clair et en mode sombre (les couleurs sont éclaircies automatiquement en mode sombre).</p>
+      <div class="flex flex-wrap gap-2 mb-3">
+        {% for palette in palettes %}
+        <button type="button" class="palette-btn" data-palette="{{ palette.id }}" title="{{ palette.description }}" style="border:1px solid var(--border);border-radius:0.5rem;padding:0.4rem 0.6rem;background:var(--card);color:var(--text);cursor:pointer">
+          <span style="display:inline-block;width:0.9rem;height:0.9rem;border-radius:50%;background:{{ palette.couleurs.theme_primary }};vertical-align:middle"></span>
+          <span style="display:inline-block;width:0.9rem;height:0.9rem;border-radius:50%;background:{{ palette.couleurs.theme_secondary }};vertical-align:middle"></span>
+          {{ palette.nom }}
+        </button>
+        {% endfor %}
+      </div>
       <div class="grid grid-cols-2 gap-2">
-        <div><label class="text-sm">Bleu médical</label><input class="input" type="color" name="theme_primary" value="{{ settings.theme_primary }}"></div>
-        <div><label class="text-sm">Vert santé</label><input class="input" type="color" name="theme_secondary" value="{{ settings.theme_secondary }}"></div>
+        <div><label class="text-sm">Couleur principale</label><input class="input" type="color" name="theme_primary" value="{{ settings.theme_primary }}"></div>
+        <div><label class="text-sm">Couleur secondaire</label><input class="input" type="color" name="theme_secondary" value="{{ settings.theme_secondary }}"></div>
         <div><label class="text-sm">Fond clair</label><input class="input" type="color" name="theme_background" value="{{ settings.theme_background }}"></div>
+        <div><label class="text-sm">Carte</label><input class="input" type="color" name="theme_card" value="{{ settings.theme_card }}"></div>
         <div><label class="text-sm">Texte</label><input class="input" type="color" name="theme_text" value="{{ settings.theme_text }}"></div>
+        <div><label class="text-sm">Bordures</label><input class="input" type="color" name="theme_border" value="{{ settings.theme_border }}"></div>
       </div>
       <button class="btn-primary" type="submit">Enregistrer les paramètres</button>
     </form>
@@ -95,7 +108,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button class="btn-secondary" type="submit">Sauvegarder maintenant</button>
     </form>
-    <p class="text-sm opacity-70 mb-2">Sauvegarde automatique quotidienne à 02:00. Fichiers dans ./backups/.</p>
+    <p class="text-sm opacity-70 mb-2">Sauvegarde automatique à la fermeture et quotidienne à 02:00. Dossiers dans ./backups/.</p>
     <ul class="text-sm space-y-1 mb-4">
       {% for b in backups %}<li>{{ b.name }} — <a class="underline" href="/admin/sauvegardes/{{ b.name }}/telecharger">Télécharger</a></li>{% else %}<li class="opacity-70">Aucune sauvegarde.</li>{% endfor %}
     </ul>
@@ -116,7 +129,7 @@
   </div>
   <div class="card p-4">
     <h2 class="font-bold mb-3">Sauvegardes automatiques</h2>
-    <p class="text-sm mb-2">À chaque fermeture de l'application, une copie de toutes les données est enregistrée. Rien n'est jamais effacé automatiquement : toutes les copies sont gardées.</p>
+    <p class="text-sm mb-2">À chaque fermeture de l'application, un dossier daté (sauvegarde-AAAA-MM-JJ_HH-MM) contenant toutes les données est créé. Rien n'est jamais effacé automatiquement : tous les dossiers sont gardés.</p>
     <p class="text-sm mb-2">Dossier sur l'ordinateur : {{ auto_dir }}</p>
     {% if auto_status.last_at %}
     <p class="text-sm mb-2">Dernière sauvegarde automatique : {{ auto_status.last_at_display }} ({{ auto_status.last_file }}) — Ordinateur : OK — Clé USB : {{ auto_status.last_usb_display }}</p>
@@ -149,4 +162,28 @@
     </tbody>
   </table>
 </div>
+<script>
+(function () {
+  // Palettes prêtes : un clic remplit les 6 sélecteurs de couleur.
+  var palettes = {
+    {% for palette in palettes %}
+    "{{ palette.id }}": {
+      {% for cle, valeur in palette.couleurs.items() %}"{{ cle }}": "{{ valeur }}"{% if not loop.last %},{% endif %}
+      {% endfor %}},
+    {% endfor %}
+  };
+  document.querySelectorAll('.palette-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var couleurs = palettes[btn.dataset.palette] || {};
+      Object.keys(couleurs).forEach(function (cle) {
+        var input = document.querySelector('input[name="' + cle + '"]');
+        if (input) input.value = couleurs[cle];
+      });
+      document.querySelectorAll('.palette-btn').forEach(function (b) {
+        b.style.outline = b === btn ? '2px solid var(--primary)' : 'none';
+      });
+    });
+  });
+})();
+</script>
 {% endblock %}

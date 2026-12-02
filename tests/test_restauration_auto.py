@@ -171,12 +171,12 @@ def test_usb_backup_used_when_no_local(tmp_path, monkeypatch, db_session):
     """Pas de copie locale : la sauvegarde de la clé USB est restaurée."""
     fixture_path = _fixture_db_path(db_session)
     _setup_restore(monkeypatch, tmp_path, db_path=fixture_path)
-    zip_path = backup_service.do_auto_backup()
+    dossier = backup_service.do_auto_backup()
     usb = tmp_path / "usb"
     usb_folder = usb / "Sauvegardes Clinique"
     usb_folder.mkdir(parents=True)
-    shutil.copy2(zip_path, usb_folder / zip_path.name)
-    zip_path.unlink()  # plus aucune copie locale
+    shutil.copytree(dossier, usb_folder / dossier.name)
+    shutil.rmtree(dossier)  # plus aucune copie locale
     monkeypatch.setattr(backup_service, "detect_removable_drives",
                         lambda: [usb])
     target = tmp_path / "clinique.db"
@@ -184,7 +184,7 @@ def test_usb_backup_used_when_no_local(tmp_path, monkeypatch, db_session):
     result = backup_service.maybe_auto_restore()
     assert result["restored"] is True
     assert result["source"] == "usb"
-    assert result["zip"] == zip_path.name
+    assert result["zip"] == dossier.name
     assert _patients_in(target) == ["Aïcha"]
 
 
@@ -192,12 +192,12 @@ def test_usb_configured_dir_used_via_mirror(tmp_path, monkeypatch, db_session):
     """Dossier clé USB configuré (fichier miroir) : utilisé sans détection."""
     fixture_path = _fixture_db_path(db_session)
     data_dir, _ = _setup_restore(monkeypatch, tmp_path, db_path=fixture_path)
-    zip_path = backup_service.do_auto_backup()
+    dossier = backup_service.do_auto_backup()
     usb = tmp_path / "ma-cle"
     usb_folder = usb / "Sauvegardes Clinique"
     usb_folder.mkdir(parents=True)
-    shutil.copy2(zip_path, usb_folder / zip_path.name)
-    zip_path.unlink()  # plus aucune copie locale
+    shutil.copytree(dossier, usb_folder / dossier.name)
+    shutil.rmtree(dossier)  # plus aucune copie locale
     monkeypatch.setattr(backup_service, "detect_removable_drives",
                         lambda: [])
     backup_service.write_usb_dir_file(str(usb))

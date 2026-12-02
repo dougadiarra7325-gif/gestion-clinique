@@ -110,7 +110,7 @@
       <tr>
         <td>{{ a.start_at.strftime('%H:%M') }}</td>
         <td><a class="underline" href="/patients/{{ a.patient.id }}">{{ a.patient.first_name }} {{ a.patient.last_name }}</a></td>
-        <td>{{ a.practitioner.user.full_name }}</td>
+        <td>{{ a.practitioner_display }}</td>
         <td>{{ a.reason or '' }}</td>
         <td>{{ a.status }}</td>
         <td>

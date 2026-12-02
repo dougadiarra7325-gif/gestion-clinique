@@ -36,7 +36,7 @@ def reminder_message(patient: Patient, appointment: Appointment,
     """Message de rappel pré-rempli pour le patient."""
     day = appointment.start_at.strftime("%d/%m/%Y")
     hour = appointment.start_at.strftime("%H:%M")
-    practitioner = appointment.practitioner.user.full_name
+    practitioner = appointment.practitioner_display
     return (
         f"Bonjour {patient.first_name}, la {clinic_name} vous rappelle "
         f"votre rendez-vous du {day} à {hour} avec {practitioner}. "

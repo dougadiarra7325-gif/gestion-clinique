@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Réinitialiser tout — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Réinitialiser tout l'application</h1>
+<div class="card p-6 max-w-2xl">
+  <p class="text-sm mb-4">Cette action remet l'application à zéro, comme si elle venait d'être installée — prête pour une <strong>nouvelle clinique</strong>. Tout ce qui sera effacé :</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    {% for nom, nombre in compteurs.items() %}
+    <li><strong>{{ nom }}</strong> — {{ nombre }}</li>
+    {% else %}
+    <li>Aucune donnée métier : l'application est déjà vide.</li>
+    {% endfor %}
+    <li><strong>Journal d'activité</strong> — {{ journal }} ligne(s) (une seule ligne de trace sera gardée).</li>
+    <li><strong>Réglages</strong> — nom de la clinique, logo, couleurs : remis par défaut.</li>
+  </ul>
+  <div class="p-3 rounded mb-4 text-sm" style="background:#EFF6FF;color:#1E40AF">Avant d'effacer, un <strong>dossier de sauvegarde automatique</strong> est créé avec tout (base + logo, dans <strong>Sauvegardes</strong>, avec copie sur la clé USB si elle est branchée) — pour que rien ne soit vraiment perdu. Si la sauvegarde échoue, rien n'est effacé.</div>
+  <p class="text-sm mb-2">Ce qui est gardé&nbsp;:</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    <li>Les comptes <strong>administrateurs</strong> et leurs mots de passe — vous pourrez toujours vous connecter.</li>
+    <li>Une seule ligne de journal : « Application réinitialisée par {{ user.full_name }} le … ».</li>
+    <li>Vos sauvegardes (dossier Sauvegardes) : rien n'est effacé là-bas.</li>
+  </ul>
+  <div class="p-3 rounded mb-4 text-sm" style="background:#FEF2F2;color:#7F1D1D">
+    <strong>Cette action est définitive.</strong> C'est différent du bouton « Vider les données de démo » (qui ne vide que les données de démo et garde le journal) : ici, TOUTES les données — réelles comprises — sont effacées et les réglages remis par défaut.
+  </div>
+  <form method="post" action="/admin/reinitialiser">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="confirmer" value="oui">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Oui, tout réinitialiser</button>
+    <a class="btn-ghost" href="/admin">Annuler</a>
+  </form>
+</div>
+{% endblock %}

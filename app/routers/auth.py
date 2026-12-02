@@ -153,6 +153,33 @@ def mon_compte_page(request: Request, db: Session = Depends(get_db),
                   {"user": user, "error": None, "message": None})
 
 
+@router.post("/mon-compte/nom")
+async def mon_compte_nom(request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(login_required_redirect),
+                         _: None = Depends(verify_csrf_token)):
+    """Change mon nom complet (et mon téléphone) — v1.0.6.
+
+    L'e-mail ne change pas ici (il a sa propre carte, avec le mot de
+    passe actuel pour confirmer). Le nouveau nom est journalisé ; les
+    soins déjà faits gardent l'ancien nom en texte.
+    """
+    form_data = await request.form()
+    try:
+        comptes.modifier_identite(
+            db, user, user,
+            str(form_data.get("full_name", "")),
+            None,
+            str(form_data.get("phone", "")),
+        )
+    except ValueError as exc:
+        return render(request, db, "mon_compte.html",
+                      {"user": user, "error": str(exc), "message": None})
+    db.commit()
+    return render(request, db, "mon_compte.html",
+                  {"user": user, "error": None,
+                   "message": "Nom modifié."})
+
+
 @router.post("/mon-compte/email")
 async def mon_compte_email(request: Request, db: Session = Depends(get_db),
                            user: User = Depends(login_required_redirect),

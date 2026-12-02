@@ -57,10 +57,14 @@ def create_template(db: Session, practitioner_id: int, data: TemplateCreate,
     return template
 
 
-def archive_template(db: Session, template: PrescriptionTemplate,
-                     user: User) -> None:
-    """Supprime un modèle (soft delete)."""
-    template.archived = True
-    log_action(db, user, "template.archive", "prescription_template",
-               template.id, {})
+def delete_template(db: Session, template: PrescriptionTemplate,
+                    user: User) -> None:
+    """Supprime DÉFINITIVEMENT un modèle (v1.0.6, règle finale).
+
+    « Supprimer » ne désactive jamais : la ligne est effacée de la
+    base, pas seulement marquée archivée.
+    """
+    log_action(db, user, "template.supprimer", "prescription_template",
+               template.id, {"nom": template.name})
+    db.delete(template)
     db.commit()

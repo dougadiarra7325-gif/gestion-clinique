@@ -19,7 +19,7 @@
       {% if day != 0 %}
       <div class="text-sm font-bold">{{ day }}</div>
       {% for a in by_day.get(day, []) %}
-      <div class="text-xs rounded px-1 py-0.5 mt-1" style="background: var(--primary); color: #fff" title="{{ a.practitioner.user.full_name }} — {{ a.reason or '' }}">
+      <div class="text-xs rounded px-1 py-0.5 mt-1" style="background: var(--primary); color: #fff" title="{{ a.practitioner_display }} — {{ a.reason or '' }}">
         {{ a.start_at.strftime('%H:%M') }} {{ a.patient.first_name }} {{ a.patient.last_name }}
       </div>
       {% endfor %}

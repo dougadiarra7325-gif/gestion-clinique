@@ -151,7 +151,8 @@ def prescription_detail(request: Request, presc_id: int,
         "clinic_name": prescription.clinic_name or clinic["name"],
         "practitioner": practitioner,
         "practitioner_name": doctor_display_name(
-            practitioner.user.full_name) if practitioner else None,
+            practitioner.user.full_name if practitioner
+            else prescription.practitioner_name),
         "order_number": practitioner.order_number if practitioner else None,
         "speciality": practitioner.speciality if practitioner else None,
         "date_long": format_date_fr_long(prescription.created_at.date()),
@@ -174,7 +175,8 @@ def prescription_pdf_export(request: Request, presc_id: int,
     pdf = prescription_pdf(
         prescription, prescription.clinic_name or clinic["name"],
         clinic["phone"], clinic["address"],
-        practitioner.user.full_name if practitioner else None,
+        practitioner.user.full_name if practitioner
+        else prescription.practitioner_name,
         practitioner.order_number if practitioner else None,
         speciality=practitioner.speciality if practitioner else None,
         clinic_city=clinic["city"], db_session=db,

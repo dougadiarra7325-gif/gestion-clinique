@@ -40,10 +40,14 @@
         <td>{{ t.practitioner.user.full_name }}</td>
         <td>{% for line in t.lines %}{{ line.label }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
         <td>
+          {% if user.role == 'admin' %}
+          <a class="underline" style="color:#DC2626" href="/supprimer/modele/{{ t.id }}">Supprimer</a>
+          {% else %}
           <form method="post" action="/ordonnances/modeles/{{ t.id }}/supprimer" class="inline">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn-ghost" type="submit">Supprimer</button>
           </form>
+          {% endif %}
         </td>
       </tr>
       {% endfor %}

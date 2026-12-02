@@ -7,7 +7,7 @@
 <form method="post" action="/planning/horaires/{{ target.id }}" class="card p-6 space-y-4 max-w-2xl">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <table class="data">
-    <thead><tr><th>Jour</th><th>Repos</th><th>Arrivée</th><th>Départ</th></tr></thead>
+    <thead><tr><th>Jour</th><th>Repos</th><th>Arrivée</th><th>Départ</th><th>Action</th></tr></thead>
     <tbody>
       {% for weekday, label in weekdays %}
       {% set row = schedules.get(weekday) %}
@@ -16,6 +16,7 @@
         <td><input type="checkbox" name="off_{{ weekday }}" {% if row and row.is_off %}checked{% endif %} {% if not is_admin %}disabled{% endif %}></td>
         <td><input class="input" type="time" name="start_{{ weekday }}" value="{{ row.start_time if row and row.start_time else '08:00' }}" {% if not is_admin %}disabled{% endif %}></td>
         <td><input class="input" type="time" name="end_{{ weekday }}" value="{{ row.end_time if row and row.end_time else '17:00' }}" {% if not is_admin %}disabled{% endif %}></td>
+        <td>{% if row and is_admin %}<a class="underline" style="color:#DC2626" href="/supprimer/horaire/{{ row.id }}">Supprimer</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

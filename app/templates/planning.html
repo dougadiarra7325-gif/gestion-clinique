@@ -10,6 +10,7 @@
   <a class="btn-ghost" href="/planning?semaine={{ next_week.isoformat() }}">Semaine suivante →</a>
   <a class="btn-ghost" href="/planning">Cette semaine</a>
   <span class="flex-1"></span>
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/planning">Supprimer tout</a>{% endif %}
   <a class="btn-primary" href="/planning/taches">Tâches du jour</a>
   <a class="btn-primary" href="/planning/conges">Congés et absences</a>
 </div>

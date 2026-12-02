@@ -7,6 +7,7 @@
     <a class="btn-ghost" href="/agenda/mois">Calendrier mensuel</a>
     <a class="btn-ghost" href="/liste-attente">Liste d'attente</a>
     <a class="btn-primary" href="/rendez-vous/nouveau">Créer RDV</a>
+    {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/rendez-vous">Supprimer tout</a>{% endif %}
   </div>
 </div>
 <form method="get" action="/agenda" class="flex gap-3 mb-4 no-print">
@@ -35,7 +36,7 @@
           {% if a.is_home_visit %}<span class="px-2 py-0.5 rounded text-xs font-bold" style="background:var(--secondary);color:#fff">À DOMICILE{% if a.travel_fee %} — {{ a.travel_fee|fcfa }}{% endif %}</span>{% endif %}
           {% if a.is_urgent %}<span class="px-2 py-0.5 rounded text-xs font-bold" style="background:#DC2626;color:#fff">URGENT</span>{% endif %}
         </td>
-        <td>{{ a.practitioner.user.full_name }}</td>
+        <td>{{ a.practitioner_display }}</td>
         <td>{{ a.reason or '' }}{% if a.is_home_visit and a.home_address %} — {{ a.home_address }}{% endif %}</td>
         <td>{{ a.status }}</td>
         <td class="whitespace-nowrap">

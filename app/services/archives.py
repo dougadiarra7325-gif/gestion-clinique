@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.audit import log_action
-from app.models import Patient, User
+from app.models import Acte, Patient, User
 from app.services.patients import last_visit
 
 
@@ -50,3 +50,24 @@ def restore_patient(db: Session, patient: Patient, user: User) -> Patient:
     db.commit()
     db.refresh(patient)
     return patient
+
+
+def list_archived_actes(db: Session) -> list[Acte]:
+    """Actes archivés (par ordre alphabétique)."""
+    return (
+        db.query(Acte)
+        .filter(Acte.archived.is_(True))
+        .order_by(Acte.label)
+        .all()
+    )
+
+
+def restore_acte(db: Session, acte: Acte, user: User) -> Acte:
+    """Restaure un acte archivé (il revient sur la page Actes, actif)."""
+    acte.archived = False
+    acte.active = True
+    log_action(db, user, "acte.restore", "acte", acte.id,
+               {"label": acte.label})
+    db.commit()
+    db.refresh(acte)
+    return acte

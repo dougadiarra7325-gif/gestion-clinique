@@ -37,6 +37,7 @@ class User(TimestampMixin, Base):
 
     username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     email: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), default="reception", nullable=False)
@@ -81,6 +82,7 @@ class Practitioner(TimestampMixin, Base):
     )
     speciality: Mapped[str] = mapped_column(String(100), nullable=False)
     order_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     user: Mapped["User"] = relationship(
@@ -180,9 +182,13 @@ class Appointment(TimestampMixin, Base):
     __tablename__ = "appointments"
 
     patient_id: Mapped[int] = mapped_column(Integer, ForeignKey("patients.id"), nullable=False)
-    practitioner_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("practitioners.id"), nullable=False
+    practitioner_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("practitioners.id"), nullable=True
     )
+    # Nom du médecin gardé en texte quand le praticien est supprimé :
+    # le rendez-vous passé reste dans l'agenda avec son médecin.
+    practitioner_name: Mapped[str | None] = mapped_column(
+        String(120), nullable=True)
     start_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     end_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="planifie", nullable=False)
@@ -195,9 +201,17 @@ class Appointment(TimestampMixin, Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     patient: Mapped["Patient"] = relationship("Patient", back_populates="appointments")
-    practitioner: Mapped["Practitioner"] = relationship(
+    practitioner: Mapped["Practitioner | None"] = relationship(
         "Practitioner", back_populates="appointments"
     )
+
+    @property
+    def practitioner_display(self) -> str:
+        """Nom du médecin à afficher (nom gardé en texte si le praticien
+        a été supprimé)."""
+        if self.practitioner is not None:
+            return self.practitioner.user.full_name
+        return self.practitioner_name or "—"
 
     __table_args__ = (
         Index("ix_appointments_start_practitioner", "start_at", "practitioner_id"),
@@ -210,9 +224,13 @@ class Consultation(TimestampMixin, Base):
     __tablename__ = "consultations"
 
     patient_id: Mapped[int] = mapped_column(Integer, ForeignKey("patients.id"), nullable=False)
-    practitioner_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("practitioners.id"), nullable=False
+    practitioner_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("practitioners.id"), nullable=True
     )
+    # Nom du médecin gardé en texte quand le praticien est supprimé :
+    # la consultation reste dans le dossier du patient avec son médecin.
+    practitioner_name: Mapped[str | None] = mapped_column(
+        String(120), nullable=True)
     appointment_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("appointments.id"), nullable=True
     )
@@ -236,6 +254,15 @@ class Consultation(TimestampMixin, Base):
     prescription: Mapped["Prescription | None"] = relationship(
         "Prescription", back_populates="consultation", uselist=False
     )
+    practitioner: Mapped["Practitioner | None"] = relationship("Practitioner")
+
+    @property
+    def practitioner_display(self) -> str:
+        """Nom du médecin à afficher (nom gardé en texte si le praticien
+        a été supprimé)."""
+        if self.practitioner is not None:
+            return self.practitioner.user.full_name
+        return self.practitioner_name or "—"
 
 
 class Medication(TimestampMixin, Base):
@@ -296,9 +323,13 @@ class Prescription(TimestampMixin, Base):
         Integer, ForeignKey("consultations.id"), nullable=True
     )
     patient_id: Mapped[int] = mapped_column(Integer, ForeignKey("patients.id"), nullable=False)
-    practitioner_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("practitioners.id"), nullable=False
+    practitioner_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("practitioners.id"), nullable=True
     )
+    # Nom du médecin gardé en texte quand le praticien est supprimé :
+    # l'ordonnance reste dans le dossier du patient avec son médecin.
+    practitioner_name: Mapped[str | None] = mapped_column(
+        String(120), nullable=True)
     number: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
     clinic_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="brouillon", nullable=False)
@@ -316,6 +347,15 @@ class Prescription(TimestampMixin, Base):
         "PrescriptionLine", back_populates="prescription",
         cascade="all, delete-orphan",
     )
+    practitioner: Mapped["Practitioner | None"] = relationship("Practitioner")
+
+    @property
+    def practitioner_display(self) -> str:
+        """Nom du médecin à afficher (nom gardé en texte si le praticien
+        a été supprimé)."""
+        if self.practitioner is not None:
+            return self.practitioner.user.full_name
+        return self.practitioner_name or "—"
 
     @property
     def renewal_display(self) -> str:
@@ -470,6 +510,10 @@ class Acte(TimestampMixin, Base):
     category: Mapped[str | None] = mapped_column(String(100), nullable=True)
     price: Mapped[int] = mapped_column(Integer, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Archivé : l'acte a quitté la page Actes et apparaît dans les
+    # Archives, d'où on peut le restaurer (v1.0.6).
+    archived: Mapped[bool] = mapped_column(Boolean, default=False,
+                                           nullable=False)
 
 
 class Admission(TimestampMixin, Base):
@@ -874,6 +918,10 @@ class Consent(TimestampMixin, Base):
     practitioner_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("practitioners.id"), nullable=True
     )
+    # Nom du médecin gardé en texte quand le praticien est supprimé :
+    # le consentement reste dans le dossier du patient avec son médecin.
+    practitioner_name: Mapped[str | None] = mapped_column(
+        String(120), nullable=True)
     consultation_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("consultations.id"), nullable=True
     )
@@ -884,6 +932,15 @@ class Consent(TimestampMixin, Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     patient: Mapped["Patient"] = relationship("Patient", back_populates="consents")
+    practitioner: Mapped["Practitioner | None"] = relationship("Practitioner")
+
+    @property
+    def practitioner_display(self) -> str:
+        """Nom du médecin à afficher (nom gardé en texte si le praticien
+        a été supprimé)."""
+        if self.practitioner is not None:
+            return self.practitioner.user.full_name
+        return self.practitioner_name or "—"
 
 
 class WaitingListEntry(TimestampMixin, Base):
@@ -965,14 +1022,26 @@ class SatisfactionSurvey(TimestampMixin, Base):
         Integer, ForeignKey("consultations.id"), nullable=False, unique=True
     )
     patient_id: Mapped[int] = mapped_column(Integer, ForeignKey("patients.id"), nullable=False)
-    practitioner_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("practitioners.id"), nullable=False
+    practitioner_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("practitioners.id"), nullable=True
     )
+    # Nom du médecin gardé en texte quand le praticien est supprimé :
+    # l'avis reste dans le tableau qualité avec son médecin.
+    practitioner_name: Mapped[str | None] = mapped_column(
+        String(120), nullable=True)
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     patient: Mapped["Patient"] = relationship("Patient")
-    practitioner: Mapped["Practitioner"] = relationship("Practitioner")
+    practitioner: Mapped["Practitioner | None"] = relationship("Practitioner")
+
+    @property
+    def practitioner_display(self) -> str:
+        """Nom du médecin à afficher (nom gardé en texte si le praticien
+        a été supprimé)."""
+        if self.practitioner is not None:
+            return self.practitioner.user.full_name
+        return self.practitioner_name or "—"
 
 
 class RecentSearch(TimestampMixin, Base):

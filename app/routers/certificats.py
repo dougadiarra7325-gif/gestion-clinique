@@ -76,11 +76,14 @@ def certificate_pdf_export(request: Request, cert_id: int,
         return RedirectResponse(url="/certificats", status_code=303)
     clinic = _clinic_info(db)
     practitioner = None
+    consultation = None
     if cert.consultation_id:
         consultation = db.get(Consultation, cert.consultation_id)
         if consultation:
             practitioner = db.get(Practitioner, consultation.practitioner_id)
-    practitioner_name = practitioner.user.full_name if practitioner else None
+    practitioner_name = (
+        practitioner.user.full_name if practitioner
+        else (consultation.practitioner_name if consultation else None))
     order_number = practitioner.order_number if practitioner else None
     pdf = certificate_pdf(cert, clinic["name"], clinic["phone"],
                           clinic["address"], practitioner_name, order_number,

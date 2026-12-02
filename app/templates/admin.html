@@ -50,6 +50,15 @@
     </form>
   </div>
   <div class="card p-4">
+    <h2 class="font-bold mb-3">Personnel — infirmiers</h2>
+    <ul class="text-sm space-y-1 mb-4">
+      {% for inf in infirmiers %}
+      <li>{{ inf.full_name }} ({{ inf.username }}){% if inf.phone %} — {{ inf.phone }}{% endif %} — <a class="underline" href="/admin/comptes/{{ inf.id }}/modifier">Modifier</a> · <a class="underline" style="color:#DC2626" href="/supprimer/infirmier/{{ inf.id }}">Supprimer</a></li>
+      {% else %}<li class="opacity-70">Aucun infirmier. « Douga » n'est que le nom de démo : inscrivez ici les vrais infirmiers de la clinique.</li>{% endfor %}
+    </ul>
+    <a class="btn-primary" href="/admin/infirmiers/nouveau">＋ Nouvel infirmier</a>
+  </div>
+  <div class="card p-4">
     <h2 class="font-bold mb-3">Paramètres &amp; identité visuelle</h2>
     <form method="post" action="/admin/parametres" class="space-y-2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -101,6 +110,11 @@
     <p class="text-sm mb-2">Ajoute les données de la démo : 6 patients, 2 consultations, 2 ordonnances, des rendez-vous aujourd'hui et demain, 1 paiement de 9&nbsp;755 FCFA, 2 médecins avec leurs horaires, 1 employé, 6 médicaments en stock, les réglages «&nbsp;BRONBAH / Kati / 73255873&nbsp;» et le logo. Au premier lancement, ces données se chargent toutes seules si la base est vide.</p>
     <a class="btn-secondary" href="/admin/charger-demo">Charger les données de démo</a>
     {% endif %}
+  </div>
+  <div class="card p-4" style="border-color:#DC2626">
+    <h2 class="font-bold mb-3">Réinitialiser tout</h2>
+    <p class="text-sm mb-2">Remet l'application à zéro, comme si elle venait d'être installée — prête pour une <strong>nouvelle clinique</strong>. Une sauvegarde automatique est créée avant d'effacer (dossier daté dans Sauvegardes + clé USB). Toutes les données métier et tous les réglages (nom, logo, couleurs) sont effacés ; les comptes administrateurs sont gardés, et une seule ligne de journal reste (« Application réinitialisée par … »).</p>
+    <a class="btn-primary" style="background:#B91C1C" href="/admin/reinitialiser">Réinitialiser tout</a>
   </div>
   <div class="card p-4">
     <h2 class="font-bold mb-3">Sauvegarde &amp; restauration</h2>

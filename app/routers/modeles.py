@@ -81,10 +81,15 @@ def modele_delete(request: Request, template_id: int,
                   db: Session = Depends(get_db),
                   user: User = Depends(require_roles("admin", "medecin")),
                   _: None = Depends(verify_csrf_token)):
-    """Supprime un modèle d'ordonnance (soft delete)."""
+    """Supprime DÉFINITIVEMENT un modèle d'ordonnance (v1.0.6).
+
+    Admin, ou médecin pour ses propres modèles. La suppression est
+    définitive (pas d'archivage) ; l'admin passe de préférence par la
+    confirmation en deux étapes /supprimer/modele/{id}.
+    """
     template = db.get(PrescriptionTemplate, template_id)
     if template:
         own = _own_practitioner(db, user)
         if user.role == "admin" or (own and template.practitioner_id == own.id):
-            modeles_service.archive_template(db, template, user)
+            modeles_service.delete_template(db, template, user)
     return RedirectResponse(url="/ordonnances/modeles", status_code=303)

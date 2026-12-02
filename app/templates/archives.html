@@ -1,15 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Archives — Gestion de Clinique{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-bold mb-6">Archives des dossiers patients</h1>
-<p class="text-sm opacity-70 mb-4">Les dossiers sans consultation ni rendez-vous depuis 5 ans sont archivés automatiquement. Rien n'est supprimé : un dossier archivé peut toujours être restauré.</p>
+<h1 class="text-2xl font-bold mb-6">Archives</h1>
+<p class="text-sm opacity-70 mb-4">Les dossiers sans consultation ni rendez-vous depuis 5 ans sont archivés automatiquement, et les actes archivés (bouton « Archiver » sur la page Actes) vont dans les Archives. Rien n'est perdu : un dossier archivé ou un acte archivé peut toujours être restauré.</p>
 {% if newly_archived %}
 <div class="card p-4 mb-6" style="border-color:#F59E0B">
   <h2 class="font-bold mb-2">Archivage automatique — {{ newly_archived|length }} dossier(s) archivé(s) à l'instant</h2>
   <ul class="text-sm">{% for p in newly_archived %}<li>{{ p.first_name }} {{ p.last_name }} ({{ p.code }})</li>{% endfor %}</ul>
 </div>
 {% endif %}
-<div class="card p-4">
+{% if user.role == 'admin' and (archived or actes_archives) %}
+<div class="card p-4 mb-6" style="border-color:#DC2626">
+  <h2 class="font-bold mb-2">Supprimer tout</h2>
+  <p class="text-sm opacity-80 mb-3">Vide TOUTES les archives d'un coup (patients archivés + actes archivés) : c'est la réinitialisation des archives, si on le veut. Chaque suppression est notée dans le journal.</p>
+  <a class="btn-primary" style="background:#B91C1C" href="/archives/vider">Supprimer tout</a>
+</div>
+{% endif %}
+<div class="card p-4 mb-6">
+  <h2 class="font-bold mb-3">Dossiers patients archivés</h2>
   {% if archived %}
   <table class="data">
     <thead><tr><th>Code</th><th>Patient</th><th>Téléphone</th><th></th></tr></thead>
@@ -24,6 +32,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn-primary" type="submit">Restaurer le dossier</button>
           </form>
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/patient/{{ p.id }}">Supprimer</a>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -31,6 +40,32 @@
   </table>
   {% else %}
   <p class="text-sm opacity-70">Aucun dossier archivé.</p>
+  {% endif %}
+</div>
+<div class="card p-4">
+  <h2 class="font-bold mb-3">Actes archivés</h2>
+  {% if actes_archives %}
+  <table class="data">
+    <thead><tr><th>Acte</th><th>Catégorie</th><th>Prix</th><th></th></tr></thead>
+    <tbody>
+      {% for a in actes_archives %}
+      <tr>
+        <td>{{ a.label }}</td>
+        <td>{{ a.category or '—' }}</td>
+        <td>{{ a.price|fcfa }}</td>
+        <td>
+          <form method="post" action="/archives/actes/{{ a.id }}/restaurer" class="inline">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn-primary" type="submit">Restaurer</button>
+          </form>
+          {% if user.role == 'admin' %} <a class="underline" style="color:#DC2626" href="/supprimer/acte/{{ a.id }}">Supprimer</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="text-sm opacity-70">Aucun acte archivé.</p>
   {% endif %}
 </div>
 {% endblock %}

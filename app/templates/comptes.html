@@ -6,16 +6,18 @@
 <p class="opacity-80 mb-4">Tous les comptes de la clinique : nom d'utilisateur, e-mail, rôle, actif ou désactivé. Un compte désactivé ne peut plus se connecter — il n'est jamais supprimé, son historique reste dans le journal.</p>
 <div class="card p-4 mb-4">
   <table class="data">
-    <thead><tr><th>Nom</th><th>Utilisateur</th><th>E-mail</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Nom</th><th>Utilisateur</th><th>E-mail</th><th>Téléphone</th><th>Rôle</th><th>Actif</th><th>Actions</th></tr></thead>
     <tbody>
       {% for u in users %}
       <tr>
         <td>{{ u.full_name }}</td>
         <td>{{ u.username }}</td>
         <td>{{ u.email or '—' }}</td>
+        <td>{{ u.phone or '—' }}</td>
         <td>{{ u.role }}</td>
         <td>{{ 'Oui' if u.is_active else 'Non' }}</td>
         <td>
+          <a class="underline" href="/admin/comptes/{{ u.id }}/modifier">Modifier</a>
           {% if u.is_active %}
           <form method="post" action="/admin/comptes/{{ u.id }}/desactiver" class="inline">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

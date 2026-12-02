@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Vider les archives — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Vider toutes les archives</h1>
+<div class="card p-6 max-w-2xl">
+  <p class="text-sm mb-2">Vous êtes sur le point de vider TOUTES les archives — c'est la réinitialisation des archives :</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    {% if patients %}
+    <li><strong>Dossiers patients archivés</strong> — {{ patients|length }} dossier(s) : {% for p in patients %}{{ p.first_name }} {{ p.last_name }}{% if not loop.last %}, {% endif %}{% endfor %} — supprimés en cascade (consultations, ordonnances, factures, rendez-vous…).</li>
+    {% endif %}
+    {% if actes %}
+    <li><strong>Actes archivés</strong> — {{ actes|length }} acte(s) : {% for a in actes %}{{ a.label }}{% if not loop.last %}, {% endif %}{% endfor %} — effacés définitivement.</li>
+    {% endif %}
+  </ul>
+  <div class="p-3 rounded mb-4 text-sm" style="background:#FEF2F2;color:#7F1D1D">
+    <strong>Cette suppression est définitive.</strong> Une copie de toutes les données existe dans les sauvegardes automatiques (dossier daté dans <strong>Sauvegardes</strong>, et sur la clé USB si elle était branchée). Chaque suppression est notée dans le journal d'activité (qui, quand, quoi).
+  </div>
+  <form method="post" action="/archives/vider">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Oui, vider toutes les archives</button>
+    <a class="btn-ghost" href="/archives">Annuler</a>
+  </form>
+</div>
+{% endblock %}

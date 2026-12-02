@@ -15,32 +15,43 @@ Règles posées par le propriétaire de la clinique :
 - l'archive des patients reste un autre chemin (archiver / restaurer).
 
 Exceptions (expliquées sur la page de confirmation) :
-- médecin : on DÉSACTIVE le praticien et son compte (jamais de
-  suppression de compte) ; ses consultations et rendez-vous restent
-  dans l'historique des patients — on ne détruit pas le dossier
-  médical d'un patient parce que son médecin part ;
-- acte : on supprime ses tarifs conventionnés puis on le désactive
-  (un acte archivé ne s'utilise plus dans les factures).
+- médecin (v1.0.6) : le praticien et son compte sont SUPPRIMÉS
+  vraiment. Ce qui reste : ses consultations, ordonnances, avis de
+  satisfaction et rendez-vous passés (le nom du médecin est gardé en
+  texte sur chacun, pour que le dossier du patient montre toujours
+  qui a consulté) ; ses rendez-vous à venir sont annulés. Ce qui
+  part avec lui : ses modèles d'ordonnance, ses congés, ses suivis
+  récurrents, ses inscriptions en liste d'attente, ses horaires, ses
+  tâches et ses congés d'employé, ses recherches récentes.
+- acte (v1.0.6, règle finale) : SUPPRIMÉ définitivement (ligne
+  effacée), avec ses tarifs conventionnés. « Supprimer » ne désactive
+  jamais, dans toute l'application ; pour garder un acte sans le
+  supprimer, on l'archive (bouton « Archiver », restaurable depuis
+  les Archives).
 
 Suppression physique (lignes effacées de la base), enfants d'abord :
 l'ordre suit celui du vidage des données de démo (clés étrangères
 vérifiées, PRAGMA foreign_keys=ON).
 """
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Callable
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.audit import log_action
+from app.database import Base
 from app.models import (
-    Acte, Admission, Appointment, Certificate, Consent, Consultation,
-    Expense, Insurance, InsuranceRate, Invoice,
+    Acte, Admission, Appointment, AuditLog, CashClosing, Certificate,
+    Consent, Consultation, Expense, Insurance, InsuranceRate, Invoice,
     InvoiceLine, LabRequest, Medication, MedicationLot, NursingCare,
     Package, Patient, Payment, Practitioner, PractitionerLeave,
-    Prescription, PrescriptionLine, RecurringAppointment,
-    SatisfactionSurvey, StaffLeave, StaffTask, StockMovement, Subscription,
+    Prescription, PrescriptionLine, PrescriptionTemplate,
+    RecentSearch, RecurringAppointment, SatisfactionSurvey,
+    StaffLeave, StaffTask, StockMovement, Subscription,
     Supplier, SupplierOrder, SupplierOrderLine, User, Vaccination,
-    WaitingListEntry,
+    WaitingListEntry, WorkSchedule, DrugInteraction,
 )
 
 # Un groupe de l'aperçu : (libellé du groupe, nombre, détail en clair).
@@ -322,7 +333,7 @@ def _apercu_rendez_vous(db: Session, rdv: Appointment) -> Apercu:
         "Rendez-vous", 1,
         f"{rdv.patient.first_name} {rdv.patient.last_name} — "
         f"{rdv.start_at.strftime('%d/%m/%Y %H:%M')} "
-        f"({rdv.practitioner.user.full_name})")]
+        f"({rdv.practitioner_display})")]
     if consultations:
         fait = "faite" if consultations == 1 else "faites"
         apercu.append(("Consultations", consultations,
@@ -470,45 +481,271 @@ def _supprimer_lot(db: Session, lot: MedicationLot, user: User) -> dict:
     return details
 
 
+def _supprimer_donnees_compte(db: Session, uid: int) -> dict:
+    """Supprime les données liées à un compte utilisateur (horaires,
+    tâches, congés, recherches) et détache ses lignes de journal et
+    ses « créé par » (affichés « — »). Renvoie les compteurs.
+
+    Utilisé quand on supprime vraiment un médecin ou un infirmier :
+    le journal n'est jamais effacé, ses lignes perdent juste leur
+    auteur — comme pour le vidage des données de démo.
+    """
+    compteurs: dict[str, int] = {}
+    compteurs["horaires"] = _compter_supprimer(
+        db, db.query(WorkSchedule).filter(WorkSchedule.user_id == uid))
+    compteurs["taches"] = _compter_supprimer(
+        db, db.query(StaffTask).filter(StaffTask.assigned_to_id == uid))
+    compteurs["conges_employe"] = _compter_supprimer(
+        db, db.query(StaffLeave).filter(StaffLeave.user_id == uid))
+    compteurs["recherches"] = _compter_supprimer(
+        db, db.query(RecentSearch).filter(RecentSearch.user_id == uid))
+    db.query(AuditLog).filter(AuditLog.user_id == uid).update(
+        {"user_id": None}, synchronize_session=False)
+    for table in Base.metadata.tables.values():
+        if "created_by" in table.c:
+            db.execute(table.update().where(
+                table.c.created_by == uid).values(created_by=None))
+    return compteurs
+
+
 # ------------------------------------------------------------------ Médecins
+# Statuts d'un rendez-vous encore à venir (à annuler si le médecin part).
+_RDV_A_VENIR = ("planifie", "confirme", "en_cours")
+
+
+def _rdv_a_venir(db: Session, praticien_id: int):
+    """Rendez-vous à venir du médecin (à annuler s'il part)."""
+    return db.query(Appointment).filter(
+        Appointment.practitioner_id == praticien_id,
+        Appointment.start_at >= datetime.now(),
+        Appointment.status.in_(_RDV_A_VENIR),
+    )
+
+
 def _apercu_medecin(db: Session, praticien: Practitioner) -> Apercu:
-    consultations = db.query(Consultation).filter(
-        Consultation.practitioner_id == praticien.id).count()
-    rdv = db.query(Appointment).filter(
-        Appointment.practitioner_id == praticien.id).count()
+    """Ce qui sera supprimé avec le médecin — et ce qui RESTE.
+
+    Le médecin et son compte sont supprimés vraiment. Ses
+    consultations, ordonnances, avis et rendez-vous passés restent
+    dans les dossiers des patients (son nom est gardé en texte) ;
+    ses rendez-vous à venir sont annulés.
+    """
+    pid = praticien.id
+    nom = praticien.user.full_name
+    rdv_total = db.query(Appointment).filter(
+        Appointment.practitioner_id == pid).count()
+    rdv_venir = _rdv_a_venir(db, pid).count()
     apercu: Apercu = [(
-        "Médecin", 1,
-        f"{praticien.user.full_name} ({praticien.speciality})")]
-    if consultations:
-        apercu.append(("Consultations", consultations,
-                       f"{_n(consultations, 'consultation')} — elles "
-                       "restent dans le dossier des patients"))
-    if rdv:
-        apercu.append(("Rendez-vous", rdv,
-                       f"{rdv} rendez-vous — ils restent dans l'agenda"))
+        "Médecin", 1, f"{nom} ({praticien.speciality})"),
+        ("Compte utilisateur", 1,
+         f"{praticien.user.username} — le compte est supprimé avec "
+         "le médecin"),
+    ]
+    groupes = [
+        ("Consultations", "consultation", db.query(Consultation).filter(
+            Consultation.practitioner_id == pid).count(),
+         "elles restent dans le dossier des patients (nom du médecin "
+         "gardé)"),
+        ("Ordonnances", "ordonnance", db.query(Prescription).filter(
+            Prescription.practitioner_id == pid).count(),
+         "elles restent dans le dossier des patients (nom du médecin "
+         "gardé)"),
+        ("Avis de satisfaction", "avis", db.query(SatisfactionSurvey).filter(
+            SatisfactionSurvey.practitioner_id == pid).count(),
+         "ils restent dans le tableau qualité (nom du médecin gardé)"),
+        ("Rendez-vous à venir", "rendez-vous", rdv_venir,
+         "annulés — le patient devra être reprogrammé chez un autre "
+         "médecin"),
+        ("Rendez-vous passés", "rendez-vous", rdv_total - rdv_venir,
+         "ils restent dans l'agenda (nom du médecin gardé)"),
+        ("Modèles d'ordonnance", "modèle", db.query(
+            PrescriptionTemplate).filter(
+                PrescriptionTemplate.practitioner_id == pid).count(),
+         "supprimés avec le médecin"),
+        ("Congés", "congé", db.query(PractitionerLeave).filter(
+            PractitionerLeave.practitioner_id == pid).count(),
+         "supprimés avec le médecin"),
+        ("Suivis récurrents", "suivi récurrent", db.query(
+            RecurringAppointment).filter(
+                RecurringAppointment.practitioner_id == pid).count(),
+         "supprimés avec le médecin"),
+        ("Liste d'attente", "inscription", db.query(WaitingListEntry).filter(
+            WaitingListEntry.practitioner_id == pid).count(),
+         "supprimée avec le médecin"),
+    ]
+    for label, singulier, nombre, suite in groupes:
+        if nombre:
+            apercu.append((label, nombre, f"{_n(nombre, singulier)} — {suite}"))
+    uid = praticien.user_id
+    horaires = db.query(WorkSchedule).filter(
+        WorkSchedule.user_id == uid).count()
+    taches = db.query(StaffTask).filter(
+        StaffTask.assigned_to_id == uid).count()
+    conges = db.query(StaffLeave).filter(
+        StaffLeave.user_id == uid).count()
+    if horaires or taches or conges:
+        details = []
+        if horaires:
+            details.append(_n(horaires, "horaire"))
+        if taches:
+            details.append(_n(taches, "tâche"))
+        if conges:
+            details.append(_n(conges, "congé"))
+        apercu.append(("Données du compte", horaires + taches + conges,
+                       ", ".join(details) + " — supprimés avec le compte"))
     return apercu
+
+
+def _detacher_medecin(db: Session, table, praticien_id: int,
+                      nom: str) -> int:
+    """Détache les lignes d'une table du médecin : practitioner_id à
+    NULL, nom du médecin gardé en texte. Renvoie le nombre de lignes."""
+    lignes = db.query(table).filter(
+        table.practitioner_id == praticien_id).update(
+            {"practitioner_id": None, "practitioner_name": nom},
+            synchronize_session=False)
+    return lignes
 
 
 def _supprimer_medecin(db: Session, praticien: Practitioner,
                        user: User) -> dict:
-    """Désactive le praticien ET son compte (jamais de suppression de compte).
+    """Supprime VRAIMENT le médecin : praticien + compte.
 
-    L'historique (consultations, rendez-vous) reste intact.
+    L'historique médical reste : consultations, ordonnances, avis et
+    rendez-vous passés gardent le nom du médecin en texte ; les
+    rendez-vous à venir sont annulés (supprimés). Les lignes de
+    journal écrites par le médecin perdent leur auteur (affiché « — »)
+    au lieu de bloquer la suppression — comme pour le vidage des
+    données de démo.
     """
     pid = praticien.id
-    titre = f"{praticien.user.full_name} ({praticien.speciality})"
-    consultations = db.query(Consultation).filter(
-        Consultation.practitioner_id == pid).count()
-    rdv = db.query(Appointment).filter(
-        Appointment.practitioner_id == pid).count()
-    praticien.is_active = False
-    compte = db.get(User, praticien.user_id)
+    uid = praticien.user_id
+    nom = praticien.user.full_name
+    titre = f"{nom} ({praticien.speciality})"
+    compteurs: dict[str, int] = {}
+
+    # 1. Historique gardé, détaché du praticien (nom gardé en texte).
+    compteurs["consultations_gardees"] = _detacher_medecin(
+        db, Consultation, pid, nom)
+    compteurs["ordonnances_gardees"] = _detacher_medecin(
+        db, Prescription, pid, nom)
+    compteurs["avis_gardes"] = _detacher_medecin(
+        db, SatisfactionSurvey, pid, nom)
+    compteurs["consentements_gardes"] = _detacher_medecin(
+        db, Consent, pid, nom)
+    compteurs["rendez_vous_passes_gardes"] = db.query(Appointment).filter(
+        Appointment.practitioner_id == pid,
+        ~Appointment.id.in_(
+            db.query(Appointment.id).filter(
+                Appointment.practitioner_id == pid,
+                Appointment.start_at >= datetime.now(),
+                Appointment.status.in_(_RDV_A_VENIR))),
+    ).update({"practitioner_id": None, "practitioner_name": nom},
+             synchronize_session=False)
+
+    # 2. Rendez-vous à venir : annulés (supprimés). Les consultations
+    # déjà faites depuis l'un d'eux gardent leur consultation mais
+    # perdent le lien vers le rendez-vous annulé.
+    rdv_venir = _rdv_a_venir(db, pid).all()
+    for rdv in rdv_venir:
+        db.query(Consultation).filter(
+            Consultation.appointment_id == rdv.id).update(
+                {"appointment_id": None}, synchronize_session=False)
+        db.delete(rdv)
+    compteurs["rendez_vous_annules"] = len(rdv_venir)
+
+    # 3. Ce qui part avec le médecin.
+    compteurs["modeles"] = _compter_supprimer(
+        db, db.query(PrescriptionTemplate).filter(
+            PrescriptionTemplate.practitioner_id == pid))
+    compteurs["conges_praticien"] = _compter_supprimer(
+        db, db.query(PractitionerLeave).filter(
+            PractitionerLeave.practitioner_id == pid))
+    compteurs["recurrents"] = _compter_supprimer(
+        db, db.query(RecurringAppointment).filter(
+            RecurringAppointment.practitioner_id == pid))
+    compteurs["liste_attente"] = _compter_supprimer(
+        db, db.query(WaitingListEntry).filter(
+            WaitingListEntry.practitioner_id == pid))
+    _fusionner(compteurs, _supprimer_donnees_compte(db, uid))
+
+    # 4. Praticien puis compte.
+    db.delete(praticien)
+    compte = db.get(User, uid)
     if compte is not None:
-        compte.is_active = False
-    details = {"medecin": titre, "consultations_gardees": consultations,
-               "rendez_vous_gardes": rdv}
-    log_action(db, user, "practitioner.supprimer", "practitioner", pid,
-               details)
+        db.delete(compte)
+    details = {"medecin": titre, "compte": praticien.user.username}
+    details.update({k: v for k, v in compteurs.items() if v})
+    log_action(db, user, "medecin.supprimer", "practitioner", pid, details)
+    db.commit()
+    return details
+
+
+# ------------------------------------------------------------------ Infirmiers
+def _apercu_infirmier(db: Session, infirmier: User) -> Apercu:
+    """Ce qui sera supprimé avec l'infirmier — et ce qui RESTE.
+
+    L'infirmier et son compte sont supprimés vraiment. Ses soins
+    déjà faits restent dans les dossiers des patients (son nom est
+    gardé en texte sur chaque soin).
+    """
+    if infirmier.role != "infirmier":
+        raise ValueError("Seul un infirmier peut être supprimé ici.")
+    uid = infirmier.id
+    soins = db.query(NursingCare).filter(
+        or_(NursingCare.nurse == infirmier.full_name,
+            NursingCare.created_by == uid)).count()
+    apercu: Apercu = [(
+        "Infirmier", 1,
+        f"{infirmier.full_name} ({infirmier.username})"),
+    ]
+    if soins:
+        apercu.append(("Soins infirmiers", soins,
+                       f"{_n(soins, 'soin')} — ils restent dans le "
+                       "dossier des patients (nom de l'infirmier gardé "
+                       "en texte)"))
+    horaires = db.query(WorkSchedule).filter(
+        WorkSchedule.user_id == uid).count()
+    taches = db.query(StaffTask).filter(
+        StaffTask.assigned_to_id == uid).count()
+    conges = db.query(StaffLeave).filter(
+        StaffLeave.user_id == uid).count()
+    if horaires or taches or conges:
+        details = []
+        if horaires:
+            details.append(_n(horaires, "horaire"))
+        if taches:
+            details.append(_n(taches, "tâche"))
+        if conges:
+            details.append(_n(conges, "congé"))
+        apercu.append(("Données du compte", horaires + taches + conges,
+                       ", ".join(details) + " — supprimés avec le compte"))
+    return apercu
+
+
+def _supprimer_infirmier(db: Session, infirmier: User, user: User) -> dict:
+    """Supprime VRAIMENT l'infirmier : compte supprimé.
+
+    Ses soins déjà faits restent dans les dossiers des patients (le
+    nom de l'infirmier est gardé en texte sur chaque soin). On ne
+    peut pas supprimer son propre compte ni un compte d'un autre
+    rôle par cette route.
+    """
+    if infirmier.role != "infirmier":
+        raise ValueError("Seul un infirmier peut être supprimé ici.")
+    if infirmier.id == user.id:
+        raise ValueError("Vous ne pouvez pas supprimer votre propre compte.")
+    uid = infirmier.id
+    titre = f"{infirmier.full_name} ({infirmier.username})"
+    compteurs: dict[str, int] = {}
+    compteurs["soins_gardes"] = db.query(NursingCare).filter(
+        or_(NursingCare.nurse == infirmier.full_name,
+            NursingCare.created_by == uid)).count()
+    _fusionner(compteurs, _supprimer_donnees_compte(db, uid))
+    db.delete(infirmier)
+    details = {"infirmier": titre}
+    details.update({k: v for k, v in compteurs.items() if v})
+    log_action(db, user, "infirmier.supprimer", "user", uid, details)
     db.commit()
     return details
 
@@ -523,17 +760,47 @@ def _apercu_acte(db: Session, acte) -> Apercu:
                        f"{_n(tarifs, 'tarif')} d'assurance "
                        f"{'supprimé' if tarifs == 1 else 'supprimés'} "
                        "avec l'acte"))
+    apercu.append(("Suppression définitive", 1,
+                   "l'acte sera effacé de la base, avec ses tarifs — "
+                   "il ne restera nulle part"))
     return apercu
 
 
 def _supprimer_acte(db: Session, acte, user: User) -> dict:
+    """Supprime DÉFINITIVEMENT un acte (ligne effacée) avec ses tarifs
+    conventionnés (v1.0.6, règle finale : « Supprimer » ne désactive
+    jamais). Pour garder un acte sans le supprimer, on l'ARCHIVE
+    (bouton « Archiver », il va dans les Archives, restaurable)."""
     aid = acte.id
     titre = f"{acte.label} — {acte.price} FCFA"
     tarifs = _compter_supprimer(
         db, db.query(InsuranceRate).filter(InsuranceRate.acte_id == aid))
-    acte.active = False
+    db.delete(acte)
     details = {"acte": titre, "tarifs_conventionnes": tarifs}
     log_action(db, user, "acte.supprimer", "acte", aid, details)
+    db.commit()
+    return details
+
+
+def vider_archives(db: Session, user: User) -> dict:
+    """Vide TOUTES les archives d'un coup (réinitialisation des archives).
+
+    Patients archivés : suppression en cascade, comme une suppression
+    individuelle (chaque patient est journalisé « patient.supprimer »).
+    Actes archivés : suppression définitive (chaque acte est journalisé
+    « acte.supprimer »). Une ligne de synthèse « archives.vider »
+    trace l'opération dans le journal.
+    """
+    patients = (db.query(Patient).filter(Patient.archived.is_(True))
+                .order_by(Patient.id).all())
+    actes = (db.query(Acte).filter(Acte.archived.is_(True))
+             .order_by(Acte.id).all())
+    for patient in patients:
+        _supprimer_patient(db, patient, user)
+    for acte in actes:
+        _supprimer_acte(db, acte, user)
+    details = {"patients": len(patients), "actes": len(actes)}
+    log_action(db, user, "archives.vider", "archive", None, details)
     db.commit()
     return details
 
@@ -748,6 +1015,21 @@ def _titre_simple(obj) -> str:
     if isinstance(obj, RecurringAppointment):
         return (f"{obj.patient.first_name} {obj.patient.last_name} — "
                 f"{obj.reason or 'suivi'} tous les {obj.frequency_days} jours")
+    if isinstance(obj, CashClosing):
+        return (f"Clôture du {obj.closing_date.strftime('%d/%m/%Y')} — "
+                f"{obj.total} FCFA ({obj.payments_count} paiements)")
+    if isinstance(obj, PrescriptionTemplate):
+        return (f"Modèle « {obj.name} » — "
+                f"{obj.practitioner.user.full_name}")
+    if isinstance(obj, DrugInteraction):
+        return f"{obj.medication_a} + {obj.medication_b}"
+    if isinstance(obj, WorkSchedule):
+        from app.models import WEEKDAY_NAMES
+        jour = WEEKDAY_NAMES.get(obj.weekday, f"jour {obj.weekday}")
+        if obj.is_off:
+            return f"{jour} — repos ({obj.user.full_name})"
+        return (f"{jour} {obj.start_time or ''}–{obj.end_time or ''} "
+                f"({obj.user.full_name})")
     return f"#{obj.id}"
 
 
@@ -853,21 +1135,34 @@ REGISTRY: dict[str, Kind] = {
         supprimer=_supprimer_lot),
     "medecin": Kind(
         key="medecin", label="Médecin", model=Practitioner,
-        action="practitioner.supprimer", entity_type="practitioner",
+        action="medecin.supprimer", entity_type="practitioner",
         redirect="/medecins", titre=_titre_medecin,
         apercu=_apercu_medecin, supprimer=_supprimer_medecin,
-        note="Le médecin est DÉSACTIVÉ (lui et son compte), pas effacé : "
-             "il disparaît des listes actives, mais ses consultations, "
-             "ses rendez-vous et ses ordonnances restent dans le dossier "
-             "des patients. On ne détruit pas l'historique médical d'un "
-             "patient parce que son médecin part."),
+        note="Le médecin et son compte sont SUPPRIMÉS vraiment : il "
+             "disparaît des listes. Ses consultations, ordonnances, "
+             "avis et rendez-vous passés restent dans les dossiers des "
+             "patients (son nom est gardé en texte) ; ses rendez-vous "
+             "à venir sont annulés — le patient devra être reprogrammé "
+             "chez un autre médecin."),
+    "infirmier": Kind(
+        key="infirmier", label="Infirmier", model=User,
+        action="infirmier.supprimer", entity_type="user",
+        redirect="/admin", titre=lambda o: f"{o.full_name} ({o.username})",
+        apercu=_apercu_infirmier, supprimer=_supprimer_infirmier,
+        note="L'infirmier et son compte sont SUPPRIMÉS vraiment : il "
+             "disparaît des listes. Ses soins déjà faits restent dans "
+             "les dossiers des patients (son nom est gardé en texte "
+             "sur chaque soin) ; ses horaires, tâches et congés sont "
+             "supprimés avec le compte. On ne peut pas supprimer son "
+             "propre compte."),
     "acte": Kind(
         key="acte", label="Acte", model=Acte,
         action="acte.supprimer", entity_type="acte",
         redirect="/actes", apercu=_apercu_acte, supprimer=_supprimer_acte,
-        note="L'acte est DÉSACTIVÉ (il ne s'utilise plus dans les "
-             "factures) ; ses tarifs conventionnés d'assurance sont "
-             "supprimés avec lui."),
+        note="L'acte est SUPPRIMÉ définitivement (ligne effacée), avec "
+             "ses tarifs conventionnés d'assurance. Pour le garder sans "
+             "le supprimer, utilisez le bouton « Archiver » : il va dans "
+             "les Archives, d'où on peut le restaurer."),
     "assurance": Kind(
         key="assurance", label="Assurance", model=Insurance,
         action="insurance.supprimer", entity_type="insurance",
@@ -971,13 +1266,46 @@ REGISTRY: dict[str, Kind] = {
         redirect="/rendez-vous/recurrents",
         supprimer=_supprimer_simple("recurring.supprimer",
                                     "recurring_appointment", "suivi")),
+    "cloture": Kind(
+        key="cloture", label="Clôture de caisse", model=CashClosing,
+        action="cloture.supprimer", entity_type="cash_closing",
+        redirect="/cloture",
+        supprimer=_supprimer_simple("cloture.supprimer", "cash_closing",
+                                    "cloture")),
+    "horaire": Kind(
+        key="horaire", label="Horaire", model=WorkSchedule,
+        action="planning.horaire_supprime", entity_type="work_schedule",
+        redirect="/planning/horaires",
+        supprimer=_supprimer_simple("planning.horaire_supprime",
+                                    "work_schedule", "horaire")),
+    "conge": Kind(
+        key="conge", label="Congé / absence", model=StaffLeave,
+        action="planning.conge_supprime", entity_type="staff_leave",
+        redirect="/planning/conges",
+        supprimer=_supprimer_simple("planning.conge_supprime",
+                                    "staff_leave", "conge")),
+    "modele": Kind(
+        key="modele", label="Modèle d'ordonnance",
+        model=PrescriptionTemplate,
+        action="template.supprimer", entity_type="prescription_template",
+        redirect="/ordonnances/modeles",
+        supprimer=_supprimer_simple("template.supprimer",
+                                    "prescription_template", "modele")),
+    "interaction": Kind(
+        key="interaction", label="Interaction médicamenteuse",
+        model=DrugInteraction,
+        action="interaction.delete", entity_type="drug_interaction",
+        redirect="/interactions",
+        supprimer=_supprimer_simple("interaction.delete",
+                                    "drug_interaction", "interaction")),
 }
 
 # Les éléments simples utilisent l'aperçu générique (une seule ligne).
 _SIMPLE_KEYS = (
     "certificat", "consentement", "hospitalisation", "soin", "analyse",
     "attente", "vaccin", "tache", "conge-praticien", "charge",
-    "satisfaction", "recurrent",
+    "satisfaction", "recurrent", "cloture", "horaire", "conge",
+    "modele", "interaction",
 )
 for _key in _SIMPLE_KEYS:
     _k = REGISTRY[_key]
@@ -992,3 +1320,91 @@ def get_kind(key: str) -> Kind | None:
 def load_object(db: Session, kind: Kind, obj_id: int):
     """Charge l'élément à supprimer (None s'il n'existe pas)."""
     return db.get(kind.model, obj_id)
+
+
+# ------------------------------------------------------------------ Vider une partie
+@dataclass
+class PartieAVider:
+    """Une partie qui peut se vider entièrement (« Supprimer tout »).
+
+    kinds : clés du registre, dans l'ordre de suppression (enfants
+    d'abord quand un type en supprime un autre en cascade).
+    """
+
+    key: str
+    label: str
+    kinds: list[str]
+    redirect: str
+
+
+PARTIES = {
+    "patients": PartieAVider(
+        "patients", "Patients", ["patient"], "/patients"),
+    "rendez-vous": PartieAVider(
+        "rendez-vous", "Rendez-vous", ["rendez-vous"], "/agenda"),
+    "salle-attente": PartieAVider(
+        "salle-attente", "Salle d'attente", ["attente"], "/salle-attente"),
+    "consultations": PartieAVider(
+        "consultations", "Consultations", ["consultation"],
+        "/consultations"),
+    "ordonnances": PartieAVider(
+        "ordonnances", "Ordonnances", ["ordonnance"], "/ordonnances"),
+    "medecins": PartieAVider(
+        "medecins", "Médecins", ["medecin"], "/medecins"),
+    "planning": PartieAVider(
+        "planning", "Planning",
+        ["horaire", "conge", "conge-praticien", "tache"], "/planning"),
+    "laboratoire": PartieAVider(
+        "laboratoire", "Analyses", ["analyse"], "/laboratoire"),
+    "hospitalisation": PartieAVider(
+        "hospitalisation", "Hospitalisations", ["hospitalisation"],
+        "/hospitalisation"),
+    "factures": PartieAVider(
+        "factures", "Factures", ["facture"], "/facturation"),
+    "caisse": PartieAVider(
+        "caisse", "Clôtures de caisse", ["cloture"], "/cloture"),
+    "stock": PartieAVider(
+        "stock", "Médicaments", ["medicament"], "/pharmacie"),
+    "fournisseurs": PartieAVider(
+        "fournisseurs", "Fournisseurs", ["fournisseur"], "/fournisseurs"),
+    "soins": PartieAVider(
+        "soins", "Soins infirmiers", ["soin"], "/soins"),
+    "forfaits": PartieAVider(
+        "forfaits", "Forfaits", ["forfait"], "/forfaits"),
+}
+
+
+def get_partie(key: str) -> PartieAVider | None:
+    """La partie à vider demandée, ou None si inconnue."""
+    return PARTIES.get(key)
+
+
+def apercu_vider_partie(db: Session, partie: PartieAVider) -> Apercu:
+    """Ce qui sera supprimé si on vide la partie (par type, avec nombres)."""
+    apercu: Apercu = []
+    for key in partie.kinds:
+        kind = REGISTRY[key]
+        nombre = db.query(kind.model).count()
+        if nombre:
+            apercu.append((kind.label, nombre,
+                           f"{_n(nombre, kind.label.lower())} — "
+                           "supprimés avec tout ce qui est lié"))
+    return apercu
+
+
+def vider_partie(db: Session, user: User, partie: PartieAVider) -> dict:
+    """Vide entièrement une partie (chaque élément est supprimé avec sa
+    cascade et sa ligne de journal, comme une suppression individuelle ;
+    une ligne de synthèse « partie.vider » trace l'opération)."""
+    compteurs: dict[str, int] = {}
+    for key in partie.kinds:
+        kind = REGISTRY[key]
+        objets = db.query(kind.model).order_by(kind.model.id).all()
+        for obj in objets:
+            kind.supprimer(db, obj, user)
+        if objets:
+            compteurs[key] = len(objets)
+    log_action(db, user, "partie.vider", "partie", None,
+               {"partie": partie.label, "supprime": compteurs})
+    db.commit()
+    return compteurs

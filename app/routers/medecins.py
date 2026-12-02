@@ -28,6 +28,47 @@ def medecins_list(request: Request, db: Session = Depends(get_db),
     })
 
 
+@router.get("/medecins/nouveau")
+def medecin_nouveau_form(request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(require_roles("admin"))):
+    """Formulaire d'inscription d'un médecin."""
+    return render(request, db, "medecin_nouveau.html", {
+        "user": user, "error": None, "values": {},
+    })
+
+
+@router.post("/medecins/nouveau")
+async def medecin_nouveau_creer(request: Request,
+                                db: Session = Depends(get_db),
+                                user: User = Depends(require_roles("admin")),
+                                _: None = Depends(verify_csrf_token)):
+    """Inscrit le médecin (compte + fiche praticien) et affiche le mot
+    de passe temporaire en grand, pour le donner en main propre."""
+    form_data = await request.form()
+    values = {
+        "full_name": str(form_data.get("full_name", "")).strip(),
+        "username": str(form_data.get("username", "")).strip(),
+        "email": str(form_data.get("email", "")).strip(),
+        "phone": str(form_data.get("phone", "")).strip(),
+        "speciality": str(form_data.get("speciality", "")).strip(),
+        "order_number": str(form_data.get("order_number", "")).strip(),
+    }
+    temp_password = str(form_data.get("temp_password", ""))
+    try:
+        practitioner = medecins_service.create_medecin(
+            db, user, values["full_name"], values["username"],
+            values["email"], values["phone"], values["speciality"],
+            values["order_number"], temp_password)
+    except ValueError as exc:
+        return render(request, db, "medecin_nouveau.html", {
+            "user": user, "error": str(exc), "values": values,
+        })
+    return render(request, db, "medecin_cree.html", {
+        "user": user, "practitioner": practitioner,
+        "temp_password": temp_password,
+    })
+
+
 @router.post("/medecins/{practitioner_id}/actif")
 def practitioner_toggle(request: Request, practitioner_id: int,
                         db: Session = Depends(get_db),

@@ -24,10 +24,7 @@
         <td>{{ i.medication_b }}</td>
         <td>{{ i.message }}</td>
         <td>
-          <form method="post" action="/interactions/{{ i.id }}/supprimer" class="inline">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button class="btn-ghost" type="submit">Supprimer</button>
-          </form>
+          <a class="underline" style="color:#DC2626" href="/supprimer/interaction/{{ i.id }}">Supprimer</a>
         </td>
       </tr>
       {% endfor %}

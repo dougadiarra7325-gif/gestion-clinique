@@ -89,7 +89,8 @@ def consent_pdf_export(request: Request, consent_id: int,
     practitioner = db.get(Practitioner, consent.practitioner_id) if consent.practitioner_id else None
     pdf = consent_pdf(
         consent, clinic["name"], clinic["phone"], clinic["address"],
-        practitioner.user.full_name if practitioner else None,
+        practitioner.user.full_name if practitioner
+        else consent.practitioner_name,
         logo_path=clinic["logo_path"],
     )
     log_action(db, user, "consent.pdf", "consent", consent.id, {})

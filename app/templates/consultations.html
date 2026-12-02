@@ -4,6 +4,7 @@
 <div class="flex items-center justify-between mb-6">
   <h1 class="text-2xl font-bold">Consultations</h1>
   <a class="btn-primary" href="/consultations/nouveau">Nouvelle consultation</a>
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/consultations">Supprimer tout</a>{% endif %}
 </div>
 <div class="card p-4">
   {% if items %}

@@ -7,6 +7,38 @@ from sqlalchemy.orm import Session
 from app.audit import log_action
 from app.models import Consultation, Practitioner, PractitionerLeave, User
 from app.schemas import LeaveCreate
+from app.services import comptes as comptes_service
+
+
+def create_medecin(db: Session, admin_user: User, full_name: str,
+                   username: str, email: str | None, phone: str | None,
+                   speciality: str, order_number: str | None,
+                   temp_password: str) -> Practitioner:
+    """Inscrit un médecin : compte utilisateur (rôle médecin, mot de
+    passe temporaire à changer à la 1re connexion) + fiche praticien,
+    en une fois. Lève ValueError avec un message français si refusé
+    (nom d'utilisateur ou e-mail déjà pris, mot de passe trop court,
+    spécialité vide…)."""
+    speciality = (speciality or "").strip()
+    if not speciality:
+        raise ValueError("La spécialité est obligatoire.")
+    user = comptes_service.create_user(
+        db, admin_user, username, full_name, email, temp_password,
+        "medecin")
+    practitioner = Practitioner(
+        user_id=user.id, speciality=speciality,
+        order_number=(order_number or "").strip() or None,
+        phone=(phone or "").strip() or None,
+        created_by=admin_user.id,
+    )
+    db.add(practitioner)
+    db.flush()
+    log_action(db, admin_user, "practitioner.create", "practitioner",
+               practitioner.id,
+               {"user_id": user.id, "specialite": practitioner.speciality})
+    db.commit()
+    db.refresh(practitioner)
+    return practitioner
 
 
 def is_on_leave(db: Session, practitioner_id: int, day: date) -> bool:

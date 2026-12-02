@@ -9,9 +9,9 @@ Règles d'Ibrahim (correction du 2026-12-01 23:24) :
 - Chaque suppression écrit une ligne dans le journal (qui, quand, quoi).
 - Réservé à l'administrateur, jeton CSRF obligatoire.
 - L'archive des patients reste un autre chemin (archiver/restaurer).
-- Exceptions : le médecin est DÉSACTIVÉ (jamais supprimé, historique
-  gardé) ; l'acte est désactivé ; le compte utilisateur n'est jamais
-  supprimé.
+- Exceptions (v1.0.6) : le médecin est SUPPRIMÉ vraiment (praticien +
+  compte), ses consultations restent dans les dossiers des patients
+  (nom du médecin gardé en texte) ; l'acte est désactivé et archivé.
 """
 import json
 from datetime import datetime, timedelta
@@ -296,9 +296,10 @@ def test_supprimer_rendez_vous_cascade(db_session, auth_client):
     _journal(db_session, "appointment.supprimer")
 
 
-# ------------------------------------------------------------------ Médecin : désactivation, pas suppression
-def test_supprimer_medecin_desactive_sans_historique(db_session, auth_client):
-    """Médecin sans historique : désactivé (praticien + compte), pas supprimé."""
+# ------------------------------------------------------------------ Médecin : suppression réelle (v1.0.6)
+def test_supprimer_medecin_supprime_vraiment_sans_historique(
+        db_session, auth_client):
+    """Médecin sans historique : praticien + compte SUPPRIMÉS vraiment."""
     user = User(
         username="dr.deux", full_name="Dr Deux", role="medecin",
         hashed_password=hash_password("Medecin123!"))
@@ -309,7 +310,7 @@ def test_supprimer_medecin_desactive_sans_historique(db_session, auth_client):
     db_session.commit()
     response = auth_client.get(f"/supprimer/medecin/{praticien.id}")
     assert response.status_code == 200
-    assert "DÉSACTIVÉ" in response.text
+    assert "SUPPRIMÉS" in response.text
     response = auth_client.post(
         f"/supprimer/medecin/{praticien.id}",
         data={"csrf_token": csrf_token(auth_client)},
@@ -317,16 +318,16 @@ def test_supprimer_medecin_desactive_sans_historique(db_session, auth_client):
     assert response.status_code == 303
     db_session.expire_all()
     assert db_session.query(Practitioner).filter(
-        Practitioner.id == praticien.id).first().is_active is False
+        Practitioner.id == praticien.id).first() is None
     assert db_session.query(User).filter(
-        User.id == user.id).first().is_active is False
-    _journal(db_session, "practitioner.supprimer")
+        User.id == user.id).first() is None
+    _journal(db_session, "medecin.supprimer")
 
 
 def test_supprimer_medecin_avec_historique_garde_consultations(
         db_session, auth_client):
-    """Médecin avec consultations : désactivé, ses consultations restent
-    dans les dossiers des patients."""
+    """Médecin avec consultations : SUPPRIMÉ vraiment, ses consultations
+    restent dans les dossiers des patients (nom du médecin gardé)."""
     _, consultation, _, _ = _historique(db_session)
     consultation_id = consultation.id
     response = auth_client.post(
@@ -336,12 +337,14 @@ def test_supprimer_medecin_avec_historique_garde_consultations(
     assert response.status_code == 303
     db_session.expire_all()
     assert db_session.query(Practitioner).filter(
-        Practitioner.id == 1).first().is_active is False
-    assert db_session.query(Consultation).filter(
-        Consultation.id == consultation_id).first() is not None
-    # Le compte du médecin est désactivé aussi : il ne peut plus se connecter.
+        Practitioner.id == 1).first() is None
     assert db_session.query(User).filter(
-        User.username == "dr.test").first().is_active is False
+        User.username == "dr.test").first() is None
+    gardee = db_session.query(Consultation).filter(
+        Consultation.id == consultation_id).first()
+    assert gardee is not None
+    assert gardee.practitioner_id is None
+    assert gardee.practitioner_name == "Dr Test"
 
 
 # ------------------------------------------------------------------ Médicament : lots et mouvements

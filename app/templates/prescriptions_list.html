@@ -5,6 +5,7 @@
   <h1 class="text-2xl font-bold">Ordonnances</h1>
   {% if user and user.role in ('admin', 'medecin') %}
   <a class="btn-primary" href="/ordonnances/nouvelle">Nouvelle ordonnance</a>
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/ordonnances">Supprimer tout</a>{% endif %}
   {% endif %}
 </div>
 {% if prescriptions %}

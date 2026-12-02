@@ -2,6 +2,9 @@
 {% block title %}Liste d'attente — Gestion de Clinique{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">Liste d'attente</h1>
+<div class="mb-4 no-print">
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/salle-attente">Supprimer tout</a>{% endif %}
+</div>
 {% if freed_slot and proposal %}
 <div class="card p-4 mb-6" style="border-color:var(--secondary)">
   <h2 class="font-bold mb-2" style="color:var(--secondary)">Un créneau vient de se libérer !</h2>

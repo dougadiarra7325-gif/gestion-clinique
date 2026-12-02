@@ -9,8 +9,19 @@
   <p><strong>Nom :</strong> {{ user.full_name }}</p>
   <p><strong>Nom d'utilisateur :</strong> {{ user.username }}</p>
   <p><strong>E-mail :</strong> {{ user.email or '— (aucun e-mail)' }}</p>
+  <p><strong>Téléphone :</strong> {{ user.phone or '—' }}</p>
   <p><strong>Rôle :</strong> {{ user.role }}</p>
   <p class="text-sm opacity-70 mt-2">Vous pouvez vous connecter avec votre nom d'utilisateur ou votre e-mail, avec le même mot de passe.</p>
+</div>
+<div class="card p-4 mb-4 max-w-md">
+  <h2 class="font-bold mb-1">Changer mon nom</h2>
+  <p class="text-sm opacity-70 mb-3">La modification est enregistrée dès que vous cliquez sur « Changer mon nom ». Le changement est noté dans le journal. Les soins déjà faits gardent votre ancien nom en texte.</p>
+  <form method="post" action="/mon-compte/nom" class="space-y-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="label">Nom complet *</label><input class="input" name="full_name" value="{{ user.full_name }}" required></div>
+    <div><label class="label">Téléphone</label><input class="input" name="phone" value="{{ user.phone or '' }}" placeholder="ex : +223 70 00 00 00"></div>
+    <button class="btn-primary" type="submit">Changer mon nom</button>
+  </form>
 </div>
 <div class="card p-4 mb-4 max-w-md">
   <h2 class="font-bold mb-1">Changer mon e-mail</h2>

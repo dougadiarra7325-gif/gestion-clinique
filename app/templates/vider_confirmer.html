@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Supprimer tout — {{ label }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Supprimer tout — {{ label }}</h1>
+<div class="card p-6 max-w-2xl">
+  <p class="text-sm mb-2">Vous êtes sur le point de vider entièrement la partie <strong>{{ label }}</strong> :</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    {% for groupe, nombre, detail in apercu %}
+    <li><strong>{{ groupe }}</strong> — {{ detail }}</li>
+    {% endfor %}
+  </ul>
+  <div class="p-3 rounded mb-4 text-sm" style="background:#FEF2F2;color:#7F1D1D">
+    <strong>Cette suppression est définitive.</strong> Chaque élément est supprimé avec tout ce qui est lié (comme une suppression individuelle) et noté dans le journal d'activité (qui, quand, quoi). Une copie de toutes les données existe dans les sauvegardes automatiques (dossier daté dans <strong>Sauvegardes</strong>, et sur la clé USB si elle était branchée).
+  </div>
+  <form method="post" action="/vider/{{ partie }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Oui, tout supprimer</button>
+    <a class="btn-ghost" href="{{ retour }}">Annuler</a>
+  </form>
+</div>
+{% endblock %}

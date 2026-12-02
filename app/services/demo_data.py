@@ -45,7 +45,8 @@ from app import config
 from app.audit import log_action
 from app.models import (
     Acte, Admission, Appointment, AuditLog, CashClosing, Certificate,
-    Consent, Consultation, DrugInteraction, Expense, Invoice, InvoiceLine,
+    Consent, Consultation, DrugInteraction, Expense, Insurance,
+    InsuranceRate, Invoice, InvoiceLine,
     LabRequest, Medication, MedicationLot, NursingCare, Package, Patient,
     Payment, Practitioner, Prescription, PrescriptionLine,
     PrescriptionTemplate, RecurringAppointment, SatisfactionSurvey, Setting,
@@ -824,6 +825,13 @@ def vider_donnees_demo(db: Session, user: User) -> dict:
     _vider(Medication, "medicaments")
     _vider(Supplier, "fournisseurs")
     _vider(Expense, "charges")
+    # Actes et conventions (les données de démo en créent) : les tarifs
+    # d'abord (ils référencent actes + assurances), puis les actes et
+    # les assurances. Oubliés avant la v1.0.6 : « Vider les données de
+    # démo » laissait les actes en place.
+    _vider(InsuranceRate, "tarifs_conventionnes")
+    _vider(Acte, "actes")
+    _vider(Insurance, "assurances")
     _vider(Subscription, "abonnements")
     _vider(Package, "forfaits")
     _vider(DrugInteraction, "interactions")

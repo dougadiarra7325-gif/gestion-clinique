@@ -2,6 +2,10 @@
 {% block title %}Médecins — Gestion de Clinique{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">Médecins</h1>
+<div class="mb-4 no-print">
+  <a class="btn-primary" href="/medecins/nouveau">＋ Nouveau médecin</a>
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/medecins">Supprimer tout</a>{% endif %}
+</div>
 <div class="card p-4 mb-6">
   <h2 class="font-bold mb-3">Praticiens</h2>
   <table class="data">
@@ -24,7 +28,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="7" class="opacity-70">Aucun praticien enregistré. Créez un compte médecin dans Admin → Utilisateurs.</td></tr>
+      <tr><td colspan="7" class="opacity-70">Aucun praticien enregistré. Inscrivez un médecin avec le bouton « Nouveau médecin ».</td></tr>
       {% endfor %}
     </tbody>
   </table>

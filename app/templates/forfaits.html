@@ -2,6 +2,9 @@
 {% block title %}Forfaits de soins — Gestion de Clinique{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold mb-6">Forfaits de soins</h1>
+<div class="mb-4 no-print">
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/forfaits">Supprimer tout</a>{% endif %}
+</div>
 <div class="card p-4 mb-6">
   <h2 class="font-bold mb-2">Nouveau forfait (admin)</h2>
   <form method="post" action="/forfaits" class="flex gap-2 items-end flex-wrap">

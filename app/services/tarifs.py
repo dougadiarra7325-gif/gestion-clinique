@@ -2,7 +2,7 @@
 from sqlalchemy.orm import Session
 
 from app.audit import log_action
-from app.models import Acte, User
+from app.models import Acte, InsuranceRate, User
 from app.schemas import ActeCreate
 
 
@@ -50,7 +50,38 @@ def price_for_acte(db: Session, acte_id: int,
 
 
 def archive_acte(db: Session, acte: Acte, user: User) -> None:
-    """Désactive un acte (soft delete : il reste sur les anciennes factures)."""
+    """Désactive un acte (soft delete : il reste sur les anciennes factures).
+
+    L'acte archivé quitte la page Actes et apparaît dans les Archives,
+    d'où on peut le restaurer. Ses tarifs conventionnés sont gardés
+    (contrairement à la suppression, qui les efface).
+    """
     acte.active = False
+    acte.archived = True
     log_action(db, user, "acte.archive", "acte", acte.id, {"label": acte.label})
     db.commit()
+
+
+def supprimer_tous_actes(db: Session, user: User) -> int:
+    """Supprime DÉFINITIVEMENT tous les actes d'un coup
+    (« Supprimer tout », v1.0.6, règle finale : « Supprimer » ne
+    désactive jamais).
+
+    La page Actes devient vide ; les actes sont effacés de la base avec
+    leurs tarifs conventionnés (comme pour une suppression
+    individuelle). Une seule ligne de journal trace l'opération
+    (« actes.tout_supprimer »). Pour garder des actes sans les
+    supprimer, on les ARCHIVE un par un (bouton « Archiver »).
+    Renvoie le nombre d'actes supprimés.
+    """
+    actes = db.query(Acte).filter(Acte.archived.is_(False)).all()
+    for acte in actes:
+        db.query(InsuranceRate).filter(
+            InsuranceRate.acte_id == acte.id).delete(
+                synchronize_session=False)
+        db.delete(acte)
+    log_action(db, user, "actes.tout_supprimer", "acte", None,
+               {"actes": len(actes),
+                "noms": ", ".join(a.label for a in actes)})
+    db.commit()
+    return len(actes)

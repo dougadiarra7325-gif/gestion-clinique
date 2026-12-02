@@ -6,6 +6,7 @@
   <div class="flex gap-2">
     <a class="btn-ghost" href="/patients/perdus-de-vue">Patients perdus de vue</a>
     <a class="btn-primary" href="/patients/nouveau">Nouveau patient</a>
+    {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/patients">Supprimer tout</a>{% endif %}
   </div>
 </div>
 <div class="card p-4">

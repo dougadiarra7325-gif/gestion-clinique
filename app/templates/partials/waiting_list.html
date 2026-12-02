@@ -11,7 +11,7 @@
         <td>{{ a.patient.first_name }} {{ a.patient.last_name }}
           {% if a.is_urgent %}<span class="px-2 py-0.5 rounded text-xs font-bold" style="background:#DC2626;color:#fff">URGENT</span>{% endif %}
         </td>
-        <td>{{ a.practitioner.user.full_name }}</td>
+        <td>{{ a.practitioner_display }}</td>
         <td>{{ a.reason or '—' }}</td>
         <td>{{ a.status }}</td>
         <td>

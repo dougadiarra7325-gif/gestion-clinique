@@ -30,11 +30,18 @@ def supprimer_confirmer(request: Request, kind: str, obj_id: int,
     obj = suppression_service.load_object(db, spec, obj_id)
     if obj is None:
         return RedirectResponse(url=spec.redirect, status_code=303)
-    apercu = spec.apercu(db, obj)
+    try:
+        apercu = spec.apercu(db, obj)
+    except ValueError:
+        # Ex. supprimer un compte qui n'est pas un infirmier, ou son
+        # propre compte : l'élément n'est pas supprimable par cette
+        # route — 404, comme un type inconnu.
+        raise HTTPException(status_code=404, detail="Non supprimable ici")
     # Pour un patient, la page propose aussi l'archivage à la place :
     # l'archive n'a pas de bouton dans l'interface, la route existe.
+    # Pas de proposition si le patient est déjà archivé.
     archiver_action = None
-    if kind == "patient":
+    if kind == "patient" and not getattr(obj, "archived", False):
         archiver_action = f"/patients/{obj_id}/archiver"
     return render(request, db, "supprimer_confirmer.html", {
         "user": user, "kind": kind, "obj_id": obj_id,
@@ -61,5 +68,44 @@ def supprimer_executer(request: Request, kind: str, obj_id: int,
     obj = suppression_service.load_object(db, spec, obj_id)
     if obj is None:
         return RedirectResponse(url=spec.redirect, status_code=303)
-    spec.supprimer(db, obj, user)
+    try:
+        spec.supprimer(db, obj, user)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Non supprimable ici")
+    return RedirectResponse(url=spec.redirect, status_code=303)
+
+
+@router.get("/vider/{partie}")
+def vider_confirmer(request: Request, partie: str,
+                    db: Session = Depends(get_db),
+                    user: User = Depends(require_roles("admin"))):
+    """Page de confirmation : vider entièrement une partie (v1.0.6).
+
+    Chaque élément est supprimé avec sa cascade et sa ligne de journal,
+    comme une suppression individuelle ; une ligne de synthèse trace
+    l'opération. La suppression elle-même n'a lieu que sur le POST
+    confirmé (avec jeton CSRF).
+    """
+    spec = suppression_service.get_partie(partie)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Partie inconnue")
+    apercu = suppression_service.apercu_vider_partie(db, spec)
+    if not apercu:
+        return RedirectResponse(url=spec.redirect, status_code=303)
+    return render(request, db, "vider_confirmer.html", {
+        "user": user, "partie": partie, "label": spec.label,
+        "apercu": apercu, "retour": spec.redirect,
+    })
+
+
+@router.post("/vider/{partie}")
+def vider_executer(request: Request, partie: str,
+                   db: Session = Depends(get_db),
+                   user: User = Depends(require_roles("admin")),
+                   _: None = Depends(verify_csrf_token)):
+    """Vide entièrement une partie, puis redirige vers elle."""
+    spec = suppression_service.get_partie(partie)
+    if spec is None:
+        raise HTTPException(status_code=404, detail="Partie inconnue")
+    suppression_service.vider_partie(db, user, spec)
     return RedirectResponse(url=spec.redirect, status_code=303)

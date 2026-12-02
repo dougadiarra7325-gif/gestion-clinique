@@ -22,6 +22,7 @@ from app.pdf import LOGO_EXTENSIONS, LOGO_MAX_BYTES, clinic_logo_path
 from app.services import backup as backup_service
 from app.services import comptes as comptes_service
 from app.services import demo_data as demo_data_service
+from app.services import reinitialisation as reinitialisation_service
 from app.services.themes import PALETTES
 from app.ui import render
 
@@ -56,6 +57,8 @@ def _admin_page_context(db: Session, error: str | None = None) -> dict:
     """
     users = db.query(User).order_by(User.username).all()
     practitioners = db.query(Practitioner).all()
+    infirmiers = db.query(User).filter(User.role == "infirmier").order_by(
+        User.full_name).all()
     audit = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(100).all()
     settings = {s.key: s.value for s in db.query(Setting).all()}
     for key, default in THEME_DEFAULTS.items():
@@ -90,6 +93,7 @@ def _admin_page_context(db: Session, error: str | None = None) -> dict:
     }
     return {
         "users": users, "practitioners": practitioners,
+        "infirmiers": infirmiers,
         "audit": audit, "settings": settings, "backups": backups,
         "auto_backups": auto_info, "auto_status": auto_status,
         "auto_dir": str(backup_service.AUTO_BACKUPS_DIR),
@@ -276,6 +280,121 @@ async def vider_demo(request: Request, db: Session = Depends(get_db),
         return RedirectResponse(url="/admin/vider-demo", status_code=303)
     demo_data_service.vider_donnees_demo(db, user)
     return RedirectResponse(url="/", status_code=303)
+
+
+@router.get("/admin/infirmiers/nouveau")
+def infirmier_nouveau_form(request: Request, db: Session = Depends(get_db),
+                           user: User = Depends(require_roles("admin"))):
+    """Formulaire d'inscription d'un infirmier (v1.0.6)."""
+    return render(request, db, "infirmier_nouveau.html", {
+        "user": user, "error": None, "values": {},
+    })
+
+
+@router.post("/admin/infirmiers/nouveau")
+async def infirmier_nouveau_creer(request: Request,
+                                  db: Session = Depends(get_db),
+                                  user: User = Depends(require_roles("admin")),
+                                  _: None = Depends(verify_csrf_token)):
+    """Inscrit l'infirmier (compte rôle infirmier, mot de passe
+    temporaire à changer à la 1re connexion) et affiche le mot de passe
+    temporaire en grand, pour le donner en main propre."""
+    form_data = await request.form()
+    values = {
+        "full_name": str(form_data.get("full_name", "")).strip(),
+        "username": str(form_data.get("username", "")).strip(),
+        "email": str(form_data.get("email", "")).strip(),
+        "phone": str(form_data.get("phone", "")).strip(),
+    }
+    temp_password = str(form_data.get("temp_password", "")).strip()
+    try:
+        new_user = comptes_service.create_user(
+            db, user, values["username"], values["full_name"],
+            values["email"] or None, temp_password, "infirmier")
+    except ValueError as exc:
+        return render(request, db, "infirmier_nouveau.html", {
+            "user": user, "error": str(exc), "values": values,
+        })
+    if values["phone"]:
+        new_user.phone = values["phone"]
+    log_action(db, user, "user.create", "user", new_user.id,
+               {"username": new_user.username, "role": "infirmier"})
+    db.commit()
+    return render(request, db, "infirmier_cree.html", {
+        "user": user, "infirmier": new_user,
+        "temp_password": temp_password,
+    })
+
+
+@router.get("/admin/comptes/{user_id}/modifier")
+def compte_modifier_form(request: Request, user_id: int,
+                         db: Session = Depends(get_db),
+                         user: User = Depends(require_roles("admin"))):
+    """Formulaire de modification du nom (et e-mail, téléphone) d'un
+    compte (v1.0.6)."""
+    target = db.get(User, user_id)
+    if target is None:
+        return RedirectResponse(url="/admin/comptes", status_code=303)
+    return render(request, db, "compte_modifier.html", {
+        "user": user, "target": target, "error": None,
+    })
+
+
+@router.post("/admin/comptes/{user_id}/modifier")
+async def compte_modifier(request: Request, user_id: int,
+                          db: Session = Depends(get_db),
+                          user: User = Depends(require_roles("admin")),
+                          _: None = Depends(verify_csrf_token)):
+    """Modifie le nom complet (et e-mail, téléphone) d'un compte."""
+    target = db.get(User, user_id)
+    if target is None:
+        return RedirectResponse(url="/admin/comptes", status_code=303)
+    form_data = await request.form()
+    try:
+        comptes_service.modifier_identite(
+            db, user, target,
+            str(form_data.get("full_name", "")),
+            str(form_data.get("email", "")),
+            str(form_data.get("phone", "")),
+        )
+    except ValueError as exc:
+        return render(request, db, "compte_modifier.html", {
+            "user": user, "target": target, "error": str(exc),
+        })
+    db.commit()
+    return RedirectResponse(url="/admin/comptes", status_code=303)
+
+
+@router.get("/admin/reinitialiser")
+def reinitialiser_page(request: Request, db: Session = Depends(get_db),
+                       user: User = Depends(require_roles("admin"))):
+    """Page de confirmation de la réinitialisation complète (v1.0.6).
+
+    Liste tout ce qui sera effacé. La réinitialisation elle-même n'a
+    lieu que sur le POST confirmé (avec jeton CSRF).
+    """
+    apercu = reinitialisation_service.apercu_reinitialisation(db)
+    return render(request, db, "reinitialiser.html", {
+        "user": user, "compteurs": apercu["compteurs"],
+        "journal": apercu["journal"],
+    })
+
+
+@router.post("/admin/reinitialiser")
+async def reinitialiser(request: Request, db: Session = Depends(get_db),
+                        user: User = Depends(require_roles("admin")),
+                        _: None = Depends(verify_csrf_token)):
+    """Réinitialise TOUTE l'application (administrateur seulement).
+
+    Une sauvegarde automatique est créée AVANT tout effacement (dossier
+    daté dans Sauvegardes + copie USB). Sans confirmation, rien n'est
+    effacé : retour à la page de confirmation.
+    """
+    form_data = await request.form()
+    if str(form_data.get("confirmer", "")) != "oui":
+        return RedirectResponse(url="/admin/reinitialiser", status_code=303)
+    reinitialisation_service.reinitialiser_application(db, user)
+    return RedirectResponse(url="/admin", status_code=303)
 
 
 def _save_setting(db: Session, key: str, value: str, user_id: int) -> None:

@@ -13,6 +13,12 @@
     <button class="btn-primary" type="submit">Ajouter</button>
   </form>
 </div>
+{% if user.role == 'admin' and actes %}
+<div class="mb-4 no-print">
+  <a class="btn-ghost" style="color:#DC2626" href="/actes/supprimer-tout">Supprimer tout</a>
+  <span class="text-sm opacity-70">— supprime définitivement tous les actes (avec leurs tarifs).</span>
+</div>
+{% endif %}
 <div class="card p-4">
   <table class="data">
     <thead><tr><th>Acte</th><th>Catégorie</th><th>Prix</th><th>Statut</th><th>Action</th></tr></thead>
@@ -63,7 +69,7 @@
     {% if rates.get(ins.id) %}
     <ul class="text-sm mt-2 space-y-1">
       {% for acte_id, price in rates[ins.id].items() %}
-      <li>{{ actes|selectattr('id', 'equalto', acte_id)|map(attribute='label')|first }} — tarif conventionné {{ price|fcfa }}</li>
+      <li>{{ tous_actes|selectattr('id', 'equalto', acte_id)|map(attribute='label')|first }} — tarif conventionné {{ price|fcfa }}</li>
       {% endfor %}
     </ul>
     {% endif %}

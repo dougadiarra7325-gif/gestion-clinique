@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Modifier le compte {{ target.username }} — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Modifier le compte {{ target.username }}</h1>
+<div class="card p-4" style="max-width: 36rem">
+  {% if error %}<div class="mb-4 p-3 rounded font-bold" style="background:#FEE2E2;color:#B91C1C">{{ error }}</div>{% endif %}
+  <p class="text-sm opacity-70 mb-4">Compte <strong>{{ target.full_name }}</strong> ({{ target.username }}, rôle {{ target.role }}). Le nom d'utilisateur ne change pas. Le changement de nom est noté dans le journal ; les soins déjà faits gardent l'ancien nom en texte.</p>
+  <form method="post" action="/admin/comptes/{{ target.id }}/modifier" class="space-y-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div><label class="text-sm font-semibold">Nom complet *</label>
+      <input class="input" name="full_name" required value="{{ target.full_name }}"></div>
+    <div><label class="text-sm font-semibold">E-mail (facultatif)</label>
+      <input class="input" type="email" name="email" value="{{ target.email or '' }}" placeholder="ex : marie@clinique.ml"></div>
+    <div><label class="text-sm font-semibold">Téléphone</label>
+      <input class="input" name="phone" value="{{ target.phone or '' }}" placeholder="ex : +223 70 00 00 00"></div>
+    <p class="text-sm opacity-70">Laissez l'e-mail vide pour le retirer du compte.</p>
+    <div class="flex gap-2">
+      <button class="btn-primary" type="submit">Enregistrer</button>
+      <a class="btn-ghost" href="/admin/comptes">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

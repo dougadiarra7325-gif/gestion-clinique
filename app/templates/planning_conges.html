@@ -38,10 +38,7 @@
       <li class="flex items-start justify-between gap-2">
         <span>{{ l.user.full_name }} — {% if l.kind == 'absence' %}Absence{% else %}Congé{% endif %} du {{ l.start_date.strftime('%d/%m/%Y') }} au {{ l.end_date.strftime('%d/%m/%Y') }}{% if l.reason %} ({{ l.reason }}){% endif %}</span>
         {% if is_admin %}
-        <form method="post" action="/planning/conges/{{ l.id }}/supprimer" class="shrink-0">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <button class="btn-ghost" type="submit">Supprimer</button>
-        </form>
+        <a class="underline shrink-0" style="color:#DC2626" href="/supprimer/conge/{{ l.id }}">Supprimer</a>
         {% endif %}
       </li>
       {% endfor %}

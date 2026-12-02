@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Supprimer tous les actes — Gestion de Clinique{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Supprimer tous les actes</h1>
+<div class="card p-6 max-w-2xl">
+  <p class="text-sm mb-2">Vous êtes sur le point de supprimer DÉFINITIVEMENT tous les actes :</p>
+  <ul class="text-sm list-disc pl-5 mb-4 space-y-1">
+    {% for a in actes %}
+    <li><strong>{{ a.label }}</strong> — {{ a.price|fcfa }}</li>
+    {% endfor %}
+  </ul>
+  <p class="text-sm mb-4">Soit <strong>{{ actes|length }} acte(s)</strong>, avec leurs tarifs conventionnés d'assurance. Après cette action, la page Actes devient vide — rien n'y reste, et les actes ne vont nulle part : ils sont effacés de la base.</p>
+  <div class="p-3 rounded mb-4 text-sm" style="background:#EFF6FF;color:#1E40AF">Pour garder des actes sans les supprimer, utilisez le bouton « Archiver » sur chaque acte : il va dans les <strong>Archives</strong>, d'où on peut le restaurer.</div>
+  <div class="p-3 rounded mb-4 text-sm" style="background:#FEF2F2;color:#7F1D1D">
+    <strong>Cette suppression est définitive.</strong> Elle est notée dans le journal d'activité (qui, quand, combien d'actes). Une copie de toutes les données existe dans les sauvegardes automatiques (dossier daté dans <strong>Sauvegardes</strong>, et sur la clé USB si elle était branchée).
+  </div>
+  <form method="post" action="/actes/supprimer-tout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">Oui, supprimer tous les actes</button>
+    <a class="btn-ghost" href="/actes">Annuler</a>
+  </form>
+</div>
+{% endblock %}

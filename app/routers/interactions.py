@@ -46,7 +46,12 @@ def interaction_delete(request: Request, interaction_id: int,
                        db: Session = Depends(get_db),
                        user: User = Depends(require_roles("admin")),
                        _: None = Depends(verify_csrf_token)):
-    """Archive une interaction (elle n'alerte plus dans les ordonnances)."""
+    """Supprime DÉFINITIVEMENT une interaction (v1.0.6, règle finale).
+
+    La ligne est effacée de la base (elle n'alerte donc plus dans les
+    ordonnances). L'admin passe de préférence par la confirmation en
+    deux étapes /supprimer/interaction/{id}.
+    """
     interaction = db.get(DrugInteraction, interaction_id)
     if interaction and not interaction.archived:
         interactions_service.delete_interaction(db, interaction, user)

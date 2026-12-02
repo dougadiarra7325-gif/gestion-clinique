@@ -13,7 +13,7 @@
         <td>{{ r.appointment.start_at.strftime('%H:%M') }}</td>
         <td><a class="underline" href="/patients/{{ r.patient.id }}">{{ r.patient.first_name }} {{ r.patient.last_name }}</a></td>
         <td>{{ r.phone or '—' }}</td>
-        <td>{{ r.appointment.practitioner.user.full_name }}</td>
+        <td>{{ r.appointment.practitioner_display }}</td>
         <td class="text-sm">{{ r.message }}</td>
         <td>
           {% if r.link %}

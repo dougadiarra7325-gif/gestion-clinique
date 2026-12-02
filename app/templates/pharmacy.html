@@ -6,6 +6,7 @@
   <div class="flex gap-2">
     <a class="btn-ghost" href="/interactions">Interactions médicamenteuses</a>
     <a class="btn-primary" href="/pharmacie/nouveau">Nouveau médicament</a>
+    {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/stock">Supprimer tout</a>{% endif %}
   </div>
 </div>
 <div class="mb-4 max-w-md">

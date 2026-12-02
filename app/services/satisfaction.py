@@ -60,7 +60,7 @@ def quality_dashboard(db: Session, year: int, month: int | None = None) -> dict:
     by_practitioner: dict[str, list[int]] = defaultdict(list)
     by_month: dict[str, list[int]] = defaultdict(list)
     for survey in surveys:
-        name = survey.practitioner.user.full_name
+        name = survey.practitioner_display
         by_practitioner[name].append(survey.rating)
         by_month[survey.created_at.strftime("%Y-%m")].append(survey.rating)
     overall = (

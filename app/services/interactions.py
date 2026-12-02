@@ -81,10 +81,16 @@ def create_interaction(db: Session, data: DrugInteractionCreate,
 
 
 def delete_interaction(db: Session, interaction: DrugInteraction, user: User) -> None:
-    """Archive une interaction (elle n'alerte plus)."""
-    interaction.archived = True
+    """Supprime DÉFINITIVEMENT une interaction (v1.0.6, règle finale).
+
+    « Supprimer » ne désactive jamais : la ligne est effacée de la
+    base, pas seulement marquée archivée (elle n'alerte donc plus).
+    """
     log_action(db, user, "interaction.delete", "drug_interaction",
-               interaction.id, {})
+               interaction.id, {"medicaments":
+                                f"{interaction.medication_a} + "
+                                f"{interaction.medication_b}"})
+    db.delete(interaction)
     db.commit()
 
 

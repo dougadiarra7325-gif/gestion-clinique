@@ -18,13 +18,43 @@ router = APIRouter()
 @router.get("/actes")
 def actes_list(request: Request, db: Session = Depends(get_db),
                user: User = Depends(require_roles("admin"))):
-    """Liste des tarifs des actes (utilisés pour calculer les factures) + conventions."""
-    actes = tarifs_service.list_actes(db)
+    """Liste des tarifs des actes (utilisés pour calculer les factures) + conventions.
+
+    Seuls les actes non archivés sont affichés : un acte archivé vit
+    dans les Archives (v1.0.6). `tous_actes` sert à l'affichage des
+    tarifs conventionnés (un acte archivé peut encore en avoir).
+    """
+    tous_actes = tarifs_service.list_actes(db)
+    actes = [a for a in tous_actes if not a.archived]
     insurances = conventions_service.list_insurances(db)
     rates = conventions_service.rates_map(db)
     return render(request, db, "actes.html", {
-        "user": user, "actes": actes, "insurances": insurances, "rates": rates,
+        "user": user, "actes": actes, "tous_actes": tous_actes,
+        "insurances": insurances, "rates": rates,
     })
+
+
+@router.get("/actes/supprimer-tout")
+def actes_supprimer_tout_page(request: Request, db: Session = Depends(get_db),
+                              user: User = Depends(require_roles("admin"))):
+    """Page de confirmation : supprimer DÉFINITIVEMENT tous les actes
+    (v1.0.6, règle finale)."""
+    actes = [a for a in tarifs_service.list_actes(db) if not a.archived]
+    if not actes:
+        return RedirectResponse(url="/actes", status_code=303)
+    return render(request, db, "actes_tout_supprimer.html", {
+        "user": user, "actes": actes,
+    })
+
+
+@router.post("/actes/supprimer-tout")
+def actes_supprimer_tout(request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(require_roles("admin")),
+                         _: None = Depends(verify_csrf_token)):
+    """Supprime définitivement tous les actes : la page Actes devient
+    vide. Règle finale v1.0.6 : « Supprimer » ne désactive jamais."""
+    tarifs_service.supprimer_tous_actes(db, user)
+    return RedirectResponse(url="/actes", status_code=303)
 
 
 @router.post("/actes")

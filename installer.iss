@@ -38,7 +38,7 @@
 ; l'installation restent sur place).
 
 #define MyAppName "Gestion de Clinique"
-#define MyAppVersion "1.0.5"
+#define MyAppVersion "1.0.6"
 #define MyAppExeName "GestionClinique.exe"
 
 [Setup]

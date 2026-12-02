@@ -4,6 +4,7 @@
 <div class="flex items-center justify-between mb-6">
   <h1 class="text-2xl font-bold">Hospitalisation</h1>
   <a class="btn-primary" href="/hospitalisation/nouvelle">Nouvelle admission</a>
+  {% if user.role == 'admin' %}<a class="btn-ghost" style="color:#DC2626" href="/vider/hospitalisation">Supprimer tout</a>{% endif %}
 </div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
   <div class="card p-4"><div class="text-sm opacity-70">Patients hospitalisés</div><div class="text-3xl font-bold">{{ current|length }}</div></div>

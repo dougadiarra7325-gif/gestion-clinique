@@ -82,6 +82,39 @@ def create_user(db: Session, admin_user: User, username: str, full_name: str,
     return user
 
 
+def modifier_identite(db: Session, actor: User, target: User,
+                      full_name: str, email: str | None,
+                      phone: str | None) -> None:
+    """Modifie le nom complet, l'e-mail et le téléphone d'un compte.
+
+    `email=None` = on ne touche pas à l'e-mail (la modification
+    d'e-mail avec mot de passe actuel reste sur « Mon compte ») ;
+    `email=""` = on retire l'e-mail. Lève ValueError avec un message
+    français si refusé. Le nom modifié est journalisé (qui, quand,
+    nouveau nom) ; l'ancien nom reste dans les lignes de journal et
+    sur les soins déjà faits, qui gardent le nom en texte.
+    """
+    from app.audit import log_action
+
+    full_name = (full_name or "").strip()
+    if not full_name:
+        raise ValueError("Le nom complet est obligatoire.")
+    if email is not None:
+        email = normalize_email(email)
+        if email and not is_valid_email(email):
+            raise ValueError(
+                "L'e-mail n'est pas valide (exemple : marie@clinique.ml).")
+        if email_taken(db, email, exclude_user_id=target.id):
+            raise ValueError(
+                "Cet e-mail est déjà utilisé par un autre compte.")
+        target.email = email
+    target.full_name = full_name
+    target.phone = (phone or "").strip() or None
+    db.flush()
+    log_action(db, actor, "user.name_change", "user", target.id,
+               {"nom": full_name, "username": target.username})
+
+
 def change_email(db: Session, user: User, new_email: str | None,
                  current_password: str) -> None:
     """Change l'e-mail du compte ; le mot de passe actuel est obligatoire

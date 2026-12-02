@@ -12,7 +12,7 @@
 <div class="card p-6 mb-6" style="border-color:var(--primary)">
   <div class="text-sm opacity-70">En cours de passage</div>
   <div class="text-3xl font-bold">{{ current.patient.first_name }} {{ current.patient.last_name }}</div>
-  <div class="text-sm opacity-70">{{ current.practitioner.user.full_name }} — {{ current.start_at.strftime('%H:%M') }}</div>
+  <div class="text-sm opacity-70">{{ current.practitioner_display }} — {{ current.start_at.strftime('%H:%M') }}</div>
 </div>
 {% endif %}
 <div id="waiting-list" hx-get="/salle-attente" hx-trigger="every 30s" hx-swap="innerHTML">
